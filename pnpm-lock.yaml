@@ -208,13 +208,13 @@ importers:
     devDependencies:
       '@standard-config/oxlint':
         specifier: ^2.13.0
-        version: 2.13.0(@standard-config/oxlint-react@2.13.0)(@standard-config/oxlint-stylistic@2.13.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))
+        version: 2.13.0(@standard-config/oxlint-react@2.13.0)(@standard-config/oxlint-stylistic@2.14.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))
       '@standard-config/oxlint-react':
         specifier: ^2.13.0
         version: 2.13.0(@standard-config/oxlint@2.13.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(typescript@6.0.3)
       '@standard-config/oxlint-stylistic':
-        specifier: ^2.13.0
-        version: 2.13.0(@standard-config/oxlint@2.13.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(typescript@6.0.3)
+        specifier: ^2.14.0
+        version: 2.14.0(@standard-config/oxlint@2.13.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(typescript@6.0.3)
       '@standard-config/prettier':
         specifier: ^1.23.1
         version: 1.23.1(prettier@3.10.1)
@@ -677,8 +677,8 @@ packages:
       '@standard-config/oxlint':
         optional: true
 
-  '@standard-config/oxlint-stylistic@2.13.0':
-    resolution: {integrity: sha512-DGk3CKEx4Yhfki/dVnPLca8UyPIw6gxNtSNiQ7sMH0u6ZL6TU68uVHGbq2dxGMqb/Yh0hIKYQpBwFs8Qf19WdQ==}
+  '@standard-config/oxlint-stylistic@2.14.0':
+    resolution: {integrity: sha512-rIk4nb2EE9J9tO73Z21binOySw+AgbULxTOK1VKVjQd++bpGieyFLce+Kh0VbEAWAdfD7lH2B8r7NcjQKdtcNw==}
     engines: {node: '>=22'}
     peerDependencies:
       '@standard-config/oxlint': ^2.0.1
@@ -726,54 +726,54 @@ packages:
       oxlint:
         optional: true
 
-  '@tsrs/darwin-arm64@7.1.0-beta.tsrs5':
-    resolution: {integrity: sha512-wRLJq3IDZjdLrh+lsipipCfYPpFjNW/0zjeM9azNLjA33OWjOIxT2THiKExf7bjkbr6SGCrrjDR+ZZyXYz4Rjg==}
+  '@tsrs/darwin-arm64@7.1.0-beta.tsrs6':
+    resolution: {integrity: sha512-d8a0vUFoT07wFTeifsndeBzU7m1QsIoaZHpjfgZ0tdY5RzQ9Y6ZuTXX9VvwNlkosauWiJpeup/CZvVWvo53GIA==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [darwin]
 
-  '@tsrs/darwin-x64@7.1.0-beta.tsrs5':
-    resolution: {integrity: sha512-jTZgFXcnDbkDZwq121fhcZv8YaoJCzSWshJJYRnfc2QqagI31Fn9Vjbiz/GgfoAvw32vK8OZrNCDzN2Cu9UkDQ==}
+  '@tsrs/darwin-x64@7.1.0-beta.tsrs6':
+    resolution: {integrity: sha512-q9OND5qMvchBa9b5IDfTKup0qxx7uNNHI7U3ers2X7B9KzXSaGhkNfyvWHBLKUDpjxM5B/EikAzwTTBu1nwaRg==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [darwin]
 
-  '@tsrs/linux-arm64-gnu@7.1.0-beta.tsrs5':
-    resolution: {integrity: sha512-o0ofV8Yw5IbaXR7wjIHaqBv9YddJ6Weot+IpYWfUNqG3YpAe4N5G0dU9vsCLX7eNNYx1mMyIZK0eyMV1r6qg2g==}
+  '@tsrs/linux-arm64-gnu@7.1.0-beta.tsrs6':
+    resolution: {integrity: sha512-1aYYu1HtPriGHkJOdChCxxL4SZy9uC0UE3iZJeoptk2y54cwXalH4deetcwdpPLzRR/+bXIEIh7c6y6009Hj0Q==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@tsrs/linux-arm64-musl@7.1.0-beta.tsrs5':
-    resolution: {integrity: sha512-Nki4kxNnp8qO+/8MtZeO0cAt8ifGHPbC9R0BepVlLuDdvR2cqfzym+l75zXtvnwW1nekmKwbNpHqsuHXoITYGQ==}
+  '@tsrs/linux-arm64-musl@7.1.0-beta.tsrs6':
+    resolution: {integrity: sha512-s7AfV5rMIkz3t5fW1izFgY4DAi2zaafAuyOuwNckaIiJApXGzNEWlQod8d1f3HwfZDh0rWYAyvXghCnE34pHaw==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@tsrs/linux-x64-gnu@7.1.0-beta.tsrs5':
-    resolution: {integrity: sha512-hyg70btCCaMT3RvFYU0KEibFyQjFUUfrqk4zTl7rf/7G3HPO3X6sEs8J/AHYUvJB0cA+dXgU/adkiZf1XJI/XA==}
+  '@tsrs/linux-x64-gnu@7.1.0-beta.tsrs6':
+    resolution: {integrity: sha512-iwhGrdOxdiBSmrgzkndVSkaMj1hNMe4xaOjVPBiWEJe5f34ZwB8fmjqaoNLphCy6oJKYmXgbVGDtiyfoSBKzRQ==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@tsrs/linux-x64-musl@7.1.0-beta.tsrs5':
-    resolution: {integrity: sha512-5RI2Ziy8eSkvUi/oeQbrCSzJC/AP7DCtn9IEOWS74BhuQK7WUr1op5ozQMsn4kA6DfuCAuYSQZygTk2Zv3Ib+g==}
+  '@tsrs/linux-x64-musl@7.1.0-beta.tsrs6':
+    resolution: {integrity: sha512-k+Q/1EaDCP8iLKdqkLDJgrXqEPKTjDY+AOmxzTvTANT38zQGzph+i4KF1yn1WNfP2jz9H5KOnf51y/0eR5ST/A==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@tsrs/win32-arm64@7.1.0-beta.tsrs5':
-    resolution: {integrity: sha512-RqvW3yaksYl8h8m+aHGfWT9He6AwgvhJ38+8rcuE+Mz12DxVLeRVvWco5k1DZ3nMT056Erohyuwuv4F3A5Tnww==}
+  '@tsrs/win32-arm64@7.1.0-beta.tsrs6':
+    resolution: {integrity: sha512-W2bIN4OUiOTgftTLa6vttUZhfmyqWwfbDy1HPC37Gi73WVxMzgSrKdJq94K1hQn7vZxq7nc0yYSvzL+yeL/9sQ==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [win32]
 
-  '@tsrs/win32-x64@7.1.0-beta.tsrs5':
-    resolution: {integrity: sha512-ZTEC3ITNsWH54a/0CtlRhNNfstVFHeg40sUjuQMYIlLiLxRFOXOPjFL/eyjZAS/1fNM+DGtz+6RY6AAMdqyoXw==}
+  '@tsrs/win32-x64@7.1.0-beta.tsrs6':
+    resolution: {integrity: sha512-4l13bFxQer0676XTxwVh8aQeamhN1Z4/fwG8voW//j8diSHOtd8E6yeCDgsHTx2XkaEMCTujYTCahZQUw01WrA==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
@@ -1523,8 +1523,8 @@ packages:
   ts-pattern@5.9.2:
     resolution: {integrity: sha512-qAf+7M7Jjk7uebZeIo9uEzyintfuRtgHdzM9dqxRKcMi2dt76Ec+FH2wW3bnU9TuGLkZIJLoLs7cCQnU7Tu8ig==}
 
-  tsrs@7.1.0-beta.tsrs5:
-    resolution: {integrity: sha512-z+hNizBykB1mv/XxMnMYMSGuwnYEk6S708LGEEaTmdLu6eaH4NOtVemySycbEiW/SCjMeYMk+SZfVdRJwEmYXA==}
+  tsrs@7.1.0-beta.tsrs6:
+    resolution: {integrity: sha512-In0vDGTLuIoGkW+yN8cwvyxJq04TEgrPJqA5I4l8Y4RBzDuORr1own/9Dj6jfXQRnKYixvZJN0ylUgSbY905bA==}
     engines: {node: '>=16.20.0'}
     hasBin: true
 
@@ -1904,32 +1904,32 @@ snapshots:
       eslint-plugin-react-you-might-not-need-an-effect: 1.3.1
       oxlint: 1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1))
     optionalDependencies:
-      '@standard-config/oxlint': 2.13.0(@standard-config/oxlint-react@2.13.0)(@standard-config/oxlint-stylistic@2.13.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))
+      '@standard-config/oxlint': 2.13.0(@standard-config/oxlint-react@2.13.0)(@standard-config/oxlint-stylistic@2.14.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))
     transitivePeerDependencies:
       - '@typescript/native'
       - eslint
       - supports-color
       - typescript
 
-  '@standard-config/oxlint-stylistic@2.13.0(@standard-config/oxlint@2.13.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(typescript@6.0.3)':
+  '@standard-config/oxlint-stylistic@2.14.0(@standard-config/oxlint@2.13.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(typescript@6.0.3)':
     dependencies:
       '@stylistic/eslint-plugin': 6.0.1(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))
       eslint-plugin-perfectionist: 5.14.0(typescript@6.0.3)
       oxlint: 1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1))
     optionalDependencies:
-      '@standard-config/oxlint': 2.13.0(@standard-config/oxlint-react@2.13.0)(@standard-config/oxlint-stylistic@2.13.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))
+      '@standard-config/oxlint': 2.13.0(@standard-config/oxlint-react@2.13.0)(@standard-config/oxlint-stylistic@2.14.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))
     transitivePeerDependencies:
       - '@typescript/native'
       - eslint
       - supports-color
       - typescript
 
-  '@standard-config/oxlint@2.13.0(@standard-config/oxlint-react@2.13.0)(@standard-config/oxlint-stylistic@2.13.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))':
+  '@standard-config/oxlint@2.13.0(@standard-config/oxlint-react@2.13.0)(@standard-config/oxlint-stylistic@2.14.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))':
     dependencies:
       oxlint: 1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1))
     optionalDependencies:
       '@standard-config/oxlint-react': 2.13.0(@standard-config/oxlint@2.13.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(typescript@6.0.3)
-      '@standard-config/oxlint-stylistic': 2.13.0(@standard-config/oxlint@2.13.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(typescript@6.0.3)
+      '@standard-config/oxlint-stylistic': 2.14.0(@standard-config/oxlint@2.13.0)(oxlint@1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(typescript@6.0.3)
 
   '@standard-config/prettier@1.23.1(prettier@3.10.1)':
     dependencies:
@@ -1956,28 +1956,28 @@ snapshots:
     optionalDependencies:
       oxlint: 1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1))
 
-  '@tsrs/darwin-arm64@7.1.0-beta.tsrs5':
+  '@tsrs/darwin-arm64@7.1.0-beta.tsrs6':
     optional: true
 
-  '@tsrs/darwin-x64@7.1.0-beta.tsrs5':
+  '@tsrs/darwin-x64@7.1.0-beta.tsrs6':
     optional: true
 
-  '@tsrs/linux-arm64-gnu@7.1.0-beta.tsrs5':
+  '@tsrs/linux-arm64-gnu@7.1.0-beta.tsrs6':
     optional: true
 
-  '@tsrs/linux-arm64-musl@7.1.0-beta.tsrs5':
+  '@tsrs/linux-arm64-musl@7.1.0-beta.tsrs6':
     optional: true
 
-  '@tsrs/linux-x64-gnu@7.1.0-beta.tsrs5':
+  '@tsrs/linux-x64-gnu@7.1.0-beta.tsrs6':
     optional: true
 
-  '@tsrs/linux-x64-musl@7.1.0-beta.tsrs5':
+  '@tsrs/linux-x64-musl@7.1.0-beta.tsrs6':
     optional: true
 
-  '@tsrs/win32-arm64@7.1.0-beta.tsrs5':
+  '@tsrs/win32-arm64@7.1.0-beta.tsrs6':
     optional: true
 
-  '@tsrs/win32-x64@7.1.0-beta.tsrs5':
+  '@tsrs/win32-x64@7.1.0-beta.tsrs6':
     optional: true
 
   '@types/chai@5.2.3':
@@ -2613,16 +2613,16 @@ snapshots:
 
   ts-pattern@5.9.2: {}
 
-  tsrs@7.1.0-beta.tsrs5:
+  tsrs@7.1.0-beta.tsrs6:
     optionalDependencies:
-      '@tsrs/darwin-arm64': 7.1.0-beta.tsrs5
-      '@tsrs/darwin-x64': 7.1.0-beta.tsrs5
-      '@tsrs/linux-arm64-gnu': 7.1.0-beta.tsrs5
-      '@tsrs/linux-arm64-musl': 7.1.0-beta.tsrs5
-      '@tsrs/linux-x64-gnu': 7.1.0-beta.tsrs5
-      '@tsrs/linux-x64-musl': 7.1.0-beta.tsrs5
-      '@tsrs/win32-arm64': 7.1.0-beta.tsrs5
-      '@tsrs/win32-x64': 7.1.0-beta.tsrs5
+      '@tsrs/darwin-arm64': 7.1.0-beta.tsrs6
+      '@tsrs/darwin-x64': 7.1.0-beta.tsrs6
+      '@tsrs/linux-arm64-gnu': 7.1.0-beta.tsrs6
+      '@tsrs/linux-arm64-musl': 7.1.0-beta.tsrs6
+      '@tsrs/linux-x64-gnu': 7.1.0-beta.tsrs6
+      '@tsrs/linux-x64-musl': 7.1.0-beta.tsrs6
+      '@tsrs/win32-arm64': 7.1.0-beta.tsrs6
+      '@tsrs/win32-x64': 7.1.0-beta.tsrs6
 
   typescript@6.0.3: {}
 
@@ -2632,7 +2632,7 @@ snapshots:
       '@oxc-project/types': 0.159.0
       '@oxlint/plugins': 1.94.0
       oxlint: 1.95.0(vite-plus@1.8.0(@vitest/browser-playwright@5.1.2)(playwright@1.65.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1))
-      tsrs: 7.1.0-beta.tsrs5
+      tsrs: 7.1.0-beta.tsrs6
       vite: '@voidzero-dev/vite-plus-core@8.3.8001(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)'
     optionalDependencies:
       '@vitest/browser-playwright': 5.1.2(playwright@1.65.1)(vitest@5.1.2)
