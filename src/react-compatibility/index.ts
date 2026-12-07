@@ -42,8 +42,7 @@ type WrappedComponentType = {
 };
 
 /**
- * Explains why a component type is unsupported by synchronous
- * snapshot serializers.
+ * Explains why the serializer rejects an async or lazy component.
  */
 function getUnsupportedRenderingMessage(value: unknown): string | undefined {
 	if (
@@ -109,7 +108,7 @@ export function assertSynchronousReactTree(value: unknown): void {
 		throw new TypeError(UNSUPPORTED_MESSAGE_CHILDREN);
 	}
 
-	// Let React consume iterators so the check doesn’t exhaust them
+	// Let React consume iterators so the check doesn’t exhaust them.
 	if (Array.isArray(value)) {
 		for (const child of value) {
 			assertSynchronousReactTree(child);
@@ -152,8 +151,7 @@ export function renderStaticMarkup(value: ReactNode): string {
 }
 
 /**
- * Includes the errors behind `Suspense` fallbacks when available in
- * development builds.
+ * Includes server rendering errors from `Suspense` fallbacks in development.
  */
 function createSuspenseFallbackMessage(html: string): string {
 	const errors = Array.from(

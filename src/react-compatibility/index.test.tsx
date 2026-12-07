@@ -112,7 +112,12 @@ test('identifies React suspension errors', () => {
 	expect(isReactSuspensionError(new Error('Expected component error'))).toBe(
 		false
 	);
-	expect(isReactSuspensionError('Expected component error')).toBe(false);
+	expect(
+		isReactSuspensionError({
+			message:
+				'A component suspended while responding to synchronous input',
+		})
+	).toBe(false);
 });
 
 test('identifies React thenables', () => {
@@ -207,7 +212,7 @@ test('includes errors behind rendered `Suspense` fallbacks', () => {
 	const SuspendsAtRuntime = () => use(new Promise<string>(() => {}));
 
 	const ThrowsAtRuntime = () => {
-		throw new Error('Thrown <Component /> error');
+		throw new Error('Thrown <Component title="foo & bar\'s" /> error');
 	};
 
 	const ThrowsNonError = () => {
@@ -233,7 +238,7 @@ test('includes errors behind rendered `Suspense` fallbacks', () => {
 
 		Switched to client rendering because the server rendering errored:
 
-		Thrown <Component /> error
+		Thrown <Component title="foo & bar's" /> error
 
 		Switched to client rendering because the server rendering errored:
 

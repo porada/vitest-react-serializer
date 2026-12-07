@@ -111,7 +111,7 @@ test('renders children from single-use iterables', () => {
 		['bar', <li key="bar">bar</li>],
 	]).values();
 
-	// Avoid React’s iterator warning while keeping the iterable single-use
+	// Avoid React’s iterator warning while keeping the iterable single-use.
 	const items = { [Symbol.iterator]: () => iterator };
 
 	expect(serializer.serialize(<ul>{items}</ul>)).toMatchInlineSnapshot(`

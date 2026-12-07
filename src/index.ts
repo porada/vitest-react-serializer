@@ -30,7 +30,7 @@ export default {
 			throw error;
 		}
 
-		// Treat an empty `indent` as `min`. The formatter rejects zero widths
+		// Treat an empty `indent` as `min`. The formatter rejects zero widths.
 		if (config?.indent === '' || config?.min) {
 			return minified;
 		}

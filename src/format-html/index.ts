@@ -36,8 +36,8 @@ export default function formatHTML(text: string, indentWidth = 2): string {
 			},
 		});
 
-		// Preserve non-breaking spaces by trimming only ASCII whitespace.
-		// The lookbehind prevents repeated scans of the same whitespace run
+		// Preserve non-breaking spaces by trimming only ASCII whitespace. The
+		// lookbehind prevents repeated scans of the same whitespace run.
 		return formatted.replaceAll(
 			/^[\t\n\f\r ]+|(?<![\t\n\f\r ])[\t\n\f\r ]+$/gu,
 			''
