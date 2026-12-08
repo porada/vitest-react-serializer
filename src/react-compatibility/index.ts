@@ -135,10 +135,8 @@ export function assertSynchronousReactTree(value: unknown): void {
 }
 
 /**
- * Renders static HTML, rejecting `Suspense` fallbacks. Uses `renderToString` to
- * detect fallbacks before removing React’s markers. Matching is text-based.
- * Recognized markers are removed even inside raw HTML, scripts, and styles.
- * Other comments starting with `<!--$` are treated as fallbacks.
+ * Rejects `Suspense` fallbacks in the output of `renderToString`. Otherwise,
+ * returns the HTML without React’s comment markers.
  */
 export function renderStaticMarkup(value: ReactNode): string {
 	const html = renderToString(value);

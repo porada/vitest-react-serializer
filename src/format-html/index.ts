@@ -1,11 +1,8 @@
 const { format } = await loadFormatter();
 
 /**
- * Loads the formatter for the current environment. Vitest resolves browser
- * serializers in Node, so the choice relies on the module URL rather than
- * export conditions. Importing the entries directly avoids the package root’s
- * `import source` syntax, which Vite doesn’t support. The `vite` entry also
- * keeps WASM imports working after pre-bundling.
+ * Selects the formatter by module URL because Vitest resolves browser
+ * serializers in Node.
  */
 async function loadFormatter() {
 	if (import.meta.url.startsWith('file:')) {
@@ -18,8 +15,7 @@ async function loadFormatter() {
 }
 
 /**
- * Formats HTML with the initialized WASM formatter. The output follows Vitest’s
- * built-in snapshot serializers, which rely on `pretty-format` under the hood.
+ * Formats rendered HTML to match Vitest’s snapshot style.
  */
 export default function formatHTML(text: string, indentWidth = 2): string {
 	try {
