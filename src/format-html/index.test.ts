@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import formatHTML from './index.ts';
 
-test('formats HTML', () => {
+test('breaks block-level children onto indented lines', () => {
 	expect(formatHTML('<ul><li>foo</li><li>bar</li></ul>'))
 		.toMatchInlineSnapshot(`
 		"<ul>

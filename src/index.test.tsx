@@ -144,7 +144,7 @@ test('rejects `Suspense` fallbacks inside components', () => {
 	expect(() => serializer.serialize(<Page />)).toThrow(TypeError);
 });
 
-test('serializes HTML', () => {
+test('formats rendered components as indented HTML', () => {
 	const Button = () => {
 		const handleClick = () => {
 			alert('You clicked me!');
@@ -288,7 +288,7 @@ test('serializes HTML', () => {
 	`);
 });
 
-test('respects indentation', () => {
+test('indents multi-line output to its depth in a nested snapshot', () => {
 	const Code = () => (
 		<figure>
 			<pre>
