@@ -35,10 +35,13 @@ export default {
 			return minified;
 		}
 
-		return formatHTML(minified, config?.indent?.length).replaceAll(
-			'\n',
-			`\n${indentation}`
-		);
+		// React escapes `<` in text, so output without it contains no markup.
+		// Skip formatting to keep whitespace the formatter would collapse.
+		const formatted = minified.includes('<')
+			? formatHTML(minified, config?.indent?.length)
+			: minified;
+
+		return formatted.replaceAll('\n', `\n${indentation}`);
 	},
 	test(value) {
 		return isValidElement(value as unknown);

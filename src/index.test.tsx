@@ -347,6 +347,31 @@ test('indents multi-line output to its depth in a nested snapshot', () => {
 	`);
 });
 
+test('preserves whitespace in text-only output', () => {
+	const Label = () => '  foo   bar  ';
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect({
+		component: <Label />,
+		empty: <></>,
+		fragments: (
+			<>
+				{'foo '}
+				{' bar'}
+			</>
+		),
+		whitespace: <>{'   '}</>,
+	}).toMatchInlineSnapshot(`
+		{
+		  "component":   foo   bar  ,
+		  "empty": ,
+		  "fragments": foo  bar,
+		  "whitespace":    ,
+		}
+	`);
+});
+
 test('respects `indent`', () => {
 	expect(serializer.serialize(TEST_JSX, { indent: '    ' }))
 		.toMatchInlineSnapshot(`
