@@ -9,7 +9,7 @@ import {
 	Suspense,
 	use,
 } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { expect, test } from 'vitest';
 import {
 	assertSynchronousReactTree,
@@ -102,22 +102,29 @@ test('checks only visible `Activity` children', () => {
 });
 
 test('identifies React suspension errors', () => {
-	expect(
-		isReactSuspensionError(
-			new Error(
-				'A component suspended while responding to synchronous input'
-			)
-		)
-	).toBe(true);
+	const SuspendsAtRuntime = () => use(Promise.resolve(<strong>foo</strong>));
+
+	let result: unknown;
+
+	try {
+		renderToString(<SuspendsAtRuntime />);
+	} catch (error) {
+		result = error;
+	}
+
+	expect(result).toBeInstanceOf(Error);
+	expect(isReactSuspensionError(result)).toBe(true);
 	expect(isReactSuspensionError(new Error('Expected component error'))).toBe(
 		false
 	);
 	expect(
-		isReactSuspensionError({
-			message:
-				'A component suspended while responding to synchronous input',
-		})
+		isReactSuspensionError(
+			new Error('Request suspended while responding to synchronous input')
+		)
 	).toBe(false);
+	expect(isReactSuspensionError({ message: (result as Error).message })).toBe(
+		false
+	);
 });
 
 test('identifies React thenables', () => {

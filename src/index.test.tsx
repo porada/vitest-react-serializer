@@ -54,6 +54,26 @@ test('preserves component errors', () => {
 	expect(result).toBe(error);
 });
 
+test('preserves component errors that mention suspension', () => {
+	const error = new Error(
+		'Request suspended while responding to synchronous input'
+	);
+
+	const ThrowsAtRuntime = () => {
+		throw error;
+	};
+
+	let result: unknown;
+
+	try {
+		serializer.serialize(<ThrowsAtRuntime />);
+	} catch (caughtError) {
+		result = caughtError;
+	}
+
+	expect(result).toBe(error);
+});
+
 test('rejects async components', () => {
 	const AsyncComponent = async () => {
 		await Promise.resolve();
@@ -142,6 +162,28 @@ test('rejects `Suspense` fallbacks inside components', () => {
 	);
 
 	expect(() => serializer.serialize(<Page />)).toThrow(TypeError);
+});
+
+test('rejects `Suspense` fallbacks for errors that mention suspension', () => {
+	const ThrowsAtRuntime = () => {
+		throw new Error(
+			'Request suspended while responding to synchronous input'
+		);
+	};
+
+	expect(() =>
+		serializer.serialize(
+			<Suspense fallback={<em>foo</em>}>
+				<ThrowsAtRuntime />
+			</Suspense>
+		)
+	).toThrowErrorMatchingInlineSnapshot(`
+		[TypeError: [vitest-react-serializer] Failed to render component. \`Suspense\` fallbacks can’t be serialized because they conceal suspended or failed renders:
+
+		Switched to client rendering because the server rendering errored:
+
+		Request suspended while responding to synchronous input]
+	`);
 });
 
 test('formats rendered components as indented HTML', () => {

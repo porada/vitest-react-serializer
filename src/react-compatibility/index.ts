@@ -8,6 +8,9 @@ const REACT_TYPE_FORWARD_REF = Symbol.for('react.forward_ref');
 const REACT_TYPE_LAZY = Symbol.for('react.lazy');
 const REACT_TYPE_MEMO = Symbol.for('react.memo');
 
+const REACT_SUSPENSION_MESSAGE =
+	'A component suspended while responding to synchronous input. This will cause the UI to be replaced with a loading indicator. To fix, updates that suspend should be wrapped with startTransition.';
+
 const UNSUPPORTED_MESSAGE_PREFIX =
 	'[vitest-react-serializer] Failed to render component';
 
@@ -176,15 +179,12 @@ export function createSuspensionErrorMessage(error: Error): string {
 }
 
 /**
- * Recognizes React’s error for suspension during synchronous rendering.
+ * Recognizes React’s synchronous suspension diagnostic. React throws a plain
+ * `Error`, so the check requires the full message to distinguish it from
+ * partial matches in component errors.
  */
 export function isReactSuspensionError(value: unknown): value is Error {
-	return (
-		value instanceof Error &&
-		value.message.includes(
-			'suspended while responding to synchronous input'
-		)
-	);
+	return value instanceof Error && value.message === REACT_SUSPENSION_MESSAGE;
 }
 
 /**
