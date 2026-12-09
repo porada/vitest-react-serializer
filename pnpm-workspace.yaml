@@ -16,31 +16,14 @@ minimumReleaseAgeExclude:
   - vitest
 
 overrides:
-  vite-plus>@vitest/browser: '-'
-  vite-plus>@vitest/browser-preview: '-'
-  vite-plus>@vitest/mocker: '-'
-  vite-plus>@vitest/pretty-format: '-'
-  vite-plus>@vitest/snapshot: '-'
-  vite-plus>@vitest/spy: '-'
-  vite-plus>@vitest/utils: '-'
+  eslint:peer: '-'
+  vite:peer: '-'
+  vite-plus>@vitest/*: '-'
   vite-plus>oxfmt: '-'
   vite-plus>oxlint: latest
   vite-plus>tsrs: latest
   vite-plus>vitest: '-'
 
-peerDependencyRules:
-  allowAny:
-    - '@vitest/browser-playwright'
-    - '@vitest/coverage-v8'
-    - typescript
-    - vitest
-  ignoreMissing:
-    - eslint
-    - vite
-
 strictPeerDependencies: true
 
 trustPolicy: no-downgrade
-
-trustPolicyExclude:
-  - tsrs
