@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Suspense, use } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { createElement, Suspense, use } from 'react';
+import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { expect, expectTypeOf, test } from 'vitest';
 import serializer, * as exports from './index.ts';
 
@@ -327,6 +327,201 @@ test('formats rendered components as indented HTML', () => {
 		    loading="lazy"
 		  />
 		</footer>
+	`);
+});
+
+test('preserves Unicode whitespace at the ends of class lists', () => {
+	const element = (
+		<section>
+			<p className={'\u00A0foo'} />
+			<p className={'foo \u2003'} />
+			<p className={'\tfoo\nbar\fbaz\r qux\u00A0'} />
+			<p className={' \tfoo\u00A0bar\u2003baz\n'} />
+		</section>
+	);
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(`
+		<section>
+		  <p class="\u00A0foo"></p>
+		  <p class="foo \u2003"></p>
+		  <p
+		    class="\tfoo
+		bar\fbaz
+		 qux\u00A0"
+		  ></p>
+		  <p class="foo\u00A0bar\u2003baz"></p>
+		</section>
+	`);
+});
+
+test('preserves quoted strings in inline styles', () => {
+	const element = (
+		<div
+			style={{
+				backgroundImage: 'image-set("foo.png" 1x)',
+				fontFamily: '"Helvetica Neue", \'Segoe UI\', sans-serif',
+			}}
+		/>
+	);
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(`
+		<div
+		  style="background-image: image-set(&quot;foo.png&quot; 1x); font-family: &quot;Helvetica Neue&quot;, &#x27;Segoe UI&#x27;, sans-serif"
+		></div>
+	`);
+});
+
+test('keeps raw inline styles as written if an ampersand isn’t protected', () => {
+	const referenceStyle: Record<string, string> = { '--foo': '<' };
+	const commentStyle: Record<string, string> = {
+		'--foo': '1 /* bar & baz */',
+		'color': 'red',
+	};
+	const element = (
+		<section>
+			<p style={referenceStyle} />
+			<p style={commentStyle} />
+			<div
+				dangerouslySetInnerHTML={{
+					__html: '<p style=\'--foo:&lt;\'></p><p style=\'--foo:&lt;;color:red\'></p><p style=\'font-family: &quot;foo bar&quot;\'></p><p style="font-family: &#34;foo bar&#34;"></p><p style=font-family:&quot;foo&quot;></p><p style="--foo:&quot;bar&#34; &#x27;&quot;  ,  &#x27;"></p><p style="--foo:&quot;bar&#34;/*&quot;  ,  baz*/"></p>',
+				}}
+			/>
+		</section>
+	);
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(`
+		<section>
+		  <p style="--foo: &lt;"></p>
+		  <p style="--foo: 1; color: red"></p>
+		  <div>
+		    <p style="--foo:&lt;"></p>
+		    <p style="--foo:&lt;;color:red"></p>
+		    <p style="font-family: &quot;foo bar&quot;"></p>
+		    <p style="font-family: &#34;foo bar&#34;"></p>
+		    <p style="font-family:&quot;foo&quot;"></p>
+		    <p style="--foo:&quot;bar&#34; &#x27;&quot;  ,  &#x27;"></p>
+		    <p style="--foo:&quot;bar&#34;/*&quot;  ,  baz*/"></p>
+		  </div>
+		</section>
+	`);
+});
+
+test('preserves `on` before escaped characters in inline styles', () => {
+	const style: Record<string, string> = { '--rule': 'version>="2"' };
+	const element = <div style={style} />;
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(
+		`<div style="--rule: version&gt;=&quot;2&quot;"></div>`
+	);
+});
+
+test('preserves text in attributes starting with `on`', () => {
+	const element = createElement('my-el', {
+		on: 'https://example.com/foo/bar',
+		onafterprint: 'foo  bar',
+		onboarding: 'Step 1: Welcome!',
+	});
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(`
+		<my-el
+		  on="https://example.com/foo/bar"
+		  onafterprint="foo  bar"
+		  onboarding="Step 1: Welcome!"
+		></my-el>
+	`);
+});
+
+test('preserves event handler props and their HTML escaping', () => {
+	const element = createElement('my-el', {
+		onclick: 'foo.filter((bar)=>bar>1,"baz")',
+		oninput: "alert('foo')",
+	});
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(`
+		<my-el
+		  onclick="foo.filter((bar)=&gt;bar&gt;1,&quot;baz&quot;)"
+		  oninput="alert(&#x27;foo&#x27;)"
+		></my-el>
+	`);
+});
+
+test('preserves event handlers and their HTML escaping in raw HTML', () => {
+	const element = (
+		<div
+			dangerouslySetInnerHTML={{
+				__html: '<button onclick="foo();bar()" onfocus=\'foo("bar")\'>baz</button>',
+			}}
+		/>
+	);
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(`
+		<div>
+		  <button
+		    onclick="foo();bar()"
+		    onfocus='foo("bar")'
+		  >
+		    baz
+		  </button>
+		</div>
+	`);
+});
+
+test('preserves `onboarding` values after self-closing SVG scripts and styles', () => {
+	const element = (
+		<svg
+			dangerouslySetInnerHTML={{
+				__html: '<script/><g onboarding="foo  bar"></g><style/><g onboarding="foo  bar"></g>',
+			}}
+		/>
+	);
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(`
+		<svg>
+		  <script />
+		  <g onboarding="foo  bar"></g>
+		  <style />
+		  <g onboarding="foo  bar"></g>
+		</svg>
 	`);
 });
 
