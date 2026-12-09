@@ -389,6 +389,57 @@ test('indents multi-line output to its depth in a nested snapshot', () => {
 	`);
 });
 
+test('leaves empty lines unindented in a nested snapshot', () => {
+	expect.addSnapshotSerializer(serializer);
+
+	expect({
+		children: <pre>{'foo\n\n  bar'}</pre>,
+	}).toMatchInlineSnapshot(`
+		{
+		  "children": <pre>foo
+
+		    bar</pre>,
+		}
+	`);
+});
+
+test('indents lines after a lone carriage return in a nested snapshot', () => {
+	expect.addSnapshotSerializer(serializer);
+
+	expect({
+		children: <pre>{'foo\rbar\r\rbaz'}</pre>,
+	}).toMatchInlineSnapshot(`
+		{
+		  "children": <pre>foo
+		  bar
+
+		  baz</pre>,
+		}
+	`);
+});
+
+test('indents the delimiter after a final line break in a nested snapshot', () => {
+	expect.addSnapshotSerializer(serializer);
+
+	expect({
+		cr: <>{'foo\r\r'}</>,
+		crlf: <>{'foo\r\n\r\n'}</>,
+		lf: <>{'foo\n\n'}</>,
+	}).toMatchInlineSnapshot(`
+		{
+		  "cr": foo
+
+		  ,
+		  "crlf": foo
+
+		  ,
+		  "lf": foo
+
+		  ,
+		}
+	`);
+});
+
 test('preserves whitespace in text-only output', () => {
 	const Label = () => '  foo   bar  ';
 

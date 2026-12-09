@@ -41,7 +41,13 @@ export default {
 			? formatHTML(minified, config?.indent?.length)
 			: minified;
 
-		return formatted.replaceAll('\n', `\n${indentation}`);
+		// Vitest normalizes CRLF and lone CR to LF after serialization. Apply the
+		// enclosing indentation to non-empty continuation lines and after a final
+		// line break, where Vitest prints the next delimiter.
+		return formatted.replaceAll(
+			/[\n\r](?=[^\n\r]|$)/gu,
+			(lineBreak) => lineBreak + indentation
+		);
 	},
 	test(value) {
 		return isValidElement(value as unknown);
