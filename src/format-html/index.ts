@@ -207,6 +207,9 @@ export default function formatHTML(text: string, indentWidth = 2): string {
 				'singleAttrSameLine': false,
 				'styleIndent': true,
 			},
+			style: {
+				hexCase: 'ignore',
+			},
 		});
 
 		// Preserve non-breaking spaces by trimming only ASCII whitespace. The

@@ -53,6 +53,22 @@ test('preserves Unicode whitespace at the ends of class lists', () => {
 	`);
 });
 
+test('preserves the case of hex colors in inline styles and style blocks', () => {
+	expect(
+		formatHTML(
+			'<div style="color:#FFF;--foo:#Bar"><style>p{color:#ABCDEF}</style></div>'
+		)
+	).toMatchInlineSnapshot(`
+		"<div style="color: #FFF; --foo: #Bar">
+		  <style>
+		    p {
+		      color: #ABCDEF;
+		    }
+		  </style>
+		</div>"
+	`);
+});
+
 test('preserves character references outside strings in inline styles', () => {
 	expect(
 		formatHTML('<div style="--foo:bar&amp;baz;--bar:qux &lt; quux"></div>')
