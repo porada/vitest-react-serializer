@@ -407,7 +407,7 @@ test('keeps raw inline styles as written if an ampersand isn’t protected', () 
 	expect(element).toMatchInlineSnapshot(`
 		<section>
 		  <p style="--foo: &lt;"></p>
-		  <p style="--foo: 1; color: red"></p>
+		  <p style="--foo:1 /* bar &amp; baz */;color:red"></p>
 		  <div>
 		    <p style="--foo:&lt;"></p>
 		    <p style="--foo:&lt;;color:red"></p>
@@ -418,6 +418,191 @@ test('keeps raw inline styles as written if an ampersand isn’t protected', () 
 		    <p style="--foo:&quot;bar&#34;/*&quot;  ,  baz*/"></p>
 		  </div>
 		</section>
+	`);
+});
+
+test('preserves CSS unit case, non-ASCII whitespace, and declaration separators', () => {
+	const blockStyle: Record<string, string> = {
+		'--foo': 'a{}',
+		'color': 'red',
+	};
+	const element = (
+		<>
+			<p style={blockStyle} />
+			<p style={{ fontFamily: 'foo\u0085' }} />
+			<p style={{ width: '1PX' }} />
+			<p style={{ color: 'red' }} />
+			<div
+				dangerouslySetInnerHTML={{
+					__html: '<p style="--foo:a{};color:red"></p>',
+				}}
+			/>
+		</>
+	);
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(`
+		<p style="--foo:a{};color:red"></p><p style="font-family:foo\u0085"></p><p
+		  style="width:1PX"
+		></p><p style="color: red"></p><div><p style="--foo:a{};color:red"></p></div>
+	`);
+});
+
+test('removes whitespace next to semicolons and brackets in inline styles', () => {
+	const element = (
+		<>
+			<p style={{ gridTemplateColumns: '[ foo ] 1fr' }} />
+			<div
+				dangerouslySetInnerHTML={{
+					__html: '<p style="color:red ;width:1px"></p>',
+				}}
+			/>
+		</>
+	);
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(`
+		<p style="grid-template-columns: [foo] 1fr"></p><div>
+		  <p style="color: red; width: 1px"></p>
+		</div>
+	`);
+});
+
+test('removes a single trailing semicolon from inline styles', () => {
+	const element = (
+		<div
+			dangerouslySetInnerHTML={{
+				__html: '<i style=";"></i><i style="  ; "></i><i style="@media all{};"></i><i style="color:red;"></i><i style="--foo:{bar:baz;};"></i><i style=";color:red"></i><i style="color:red;;"></i>',
+			}}
+		/>
+	);
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(`
+		<div>
+		  <i style=""></i><i style=""></i><i style="@media all {}"></i><i
+		    style="color: red"
+		  ></i><i style="--foo: {bar:baz; }"></i><i style=";color:red"></i><i
+		    style="color:red;;"
+		  ></i>
+		</div>
+	`);
+});
+
+test('keeps an inline style as written if the CSS parser rejects it', () => {
+	const markupStyle: Record<string, string> = { '--foo': '<!--' };
+	const symbolStyle: Record<string, string> = { '--foo': '$' };
+	const element = (
+		<>
+			<p style={markupStyle} />
+			<p style={symbolStyle} />
+			<p style={{ color: 'red' }} />
+		</>
+	);
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(`
+		<p style="--foo:&lt;!--"></p><p style="--foo:$"></p><p
+		  style="color: red"
+		></p>
+	`);
+});
+
+test('matches inline styles in document order across unformatted `<pre>` content', () => {
+	const blockStyle: Record<string, string> = {
+		'--foo': 'a{}',
+		'color': 'red',
+	};
+	const element = (
+		<>
+			<p style={blockStyle} />
+			<p style={{ color: 'red' }} />
+			<pre>
+				<span style={blockStyle} />
+				<span style={{ color: 'red' }} />
+			</pre>
+			<p style={blockStyle} />
+			<p style={{ color: 'red' }} />
+		</>
+	);
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(`
+		<p style="--foo:a{};color:red"></p><p
+		  style="color: red"
+		></p><pre><span style="--foo:a{};color:red"></span><span style="color:red"></span></pre><p
+		  style="--foo:a{};color:red"
+		></p><p style="color: red"></p>
+	`);
+});
+
+test('adds a missing space before `+` in an inline `calc()` expression', () => {
+	const element = <div style={{ width: 'calc(1px+ 2px)' }} />;
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(
+		`<div style="width: calc(1px + 2px)"></div>`
+	);
+});
+
+test('preserves the case of hex colors in inline styles', () => {
+	const style: Record<string, string> = { '--foo': '#Bar', 'color': '#FFF' };
+	const element = <div style={style} />;
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(
+		`<div style="--foo: #Bar; color: #FFF"></div>`
+	);
+});
+
+test('avoids placeholder collisions when formatting changes letter case', () => {
+	const style: Record<string, string> = { '--foo': '"bar" #VRS0VRS' };
+	const element = (
+		<>
+			<style>{'p{VRS0VRS:red}'}</style>
+			<p style={style} />
+		</>
+	);
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(`
+		<style>
+		  p {
+		    vrs0vrs: red;
+		  }
+		</style><p style="--foo: &quot;bar&quot; #VRS0VRS"></p>
 	`);
 });
 

@@ -69,6 +69,32 @@ test('preserves the case of hex colors in inline styles and style blocks', () =>
 	`);
 });
 
+test('formats whitespace next to delimiters in inline styles', () => {
+	expect(
+		formatHTML('<div style="color : rgb( 1 , 2 , 3 ) ! important ;"></div>')
+	).toMatchInlineSnapshot(
+		`"<div style="color: rgb(1, 2, 3) !important"></div>"`
+	);
+});
+
+test('keeps an inline style as written if formatting removes a space after a slash', () => {
+	expect(formatHTML('<div style="width:/ 1px"></div>')).toMatchInlineSnapshot(
+		`"<div style="width:/ 1px"></div>"`
+	);
+});
+
+test('keeps an inline style as written if formatting drops an escaped space', () => {
+	expect(
+		formatHTML('<div style="--foo:bar\\ "></div>')
+	).toMatchInlineSnapshot(`"<div style="--foo:bar\\ "></div>"`);
+});
+
+test('rejects malformed markup even when an inline style also fails to parse', () => {
+	expect(() => formatHTML('<div><span style="--foo:$">bar</div>')).toThrow(
+		SyntaxError
+	);
+});
+
 test('preserves character references outside strings in inline styles', () => {
 	expect(
 		formatHTML('<div style="--foo:bar&amp;baz;--bar:qux &lt; quux"></div>')
@@ -80,11 +106,13 @@ test('preserves character references outside strings in inline styles', () => {
 test('ignores quotes in comments in inline styles', () => {
 	expect(
 		formatHTML(
-			'<div style="color:red /* foo&#x27;s */;font-family:&quot;bar&quot;"></div>'
+			'<div style="--foo:bar /* baz&#x27;s */ qux;font-family:&quot;quux&quot;"></div>'
 		)
-	).toMatchInlineSnapshot(
-		`"<div style="color: red; font-family: &quot;bar&quot;"></div>"`
-	);
+	).toMatchInlineSnapshot(`
+		"<div
+		  style="--foo: bar /* baz&#x27;s */ qux; font-family: &quot;quux&quot;"
+		></div>"
+	`);
 });
 
 test('keeps an inline style as written if an ampersand isn’t protected', () => {
