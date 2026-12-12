@@ -32,7 +32,7 @@
 	"engines": {
 		"node": ">=20"
 	},
-	"packageManager": "pnpm@12.28.0",
+	"packageManager": "pnpm@12.29.0",
 	"dependencies": {
 		"@wasm-fmt/web_fmt": "~0.2.10"
 	},
@@ -51,7 +51,7 @@
 		"@types/react-dom": "^19.3.0",
 		"@vitest/browser-playwright": "^5.1.2",
 		"@vitest/coverage-v8": "^5.1.2",
-		"playwright": "^1.65.2",
+		"playwright": "^1.66.0",
 		"prettier": "^3.10.2",
 		"publint": "^0.3.25",
 		"react": "^19.3.1",
