@@ -381,6 +381,25 @@ test('preserves quoted strings in inline styles', () => {
 	`);
 });
 
+test('keeps inline styles as written if the decoded CSS fails to parse', () => {
+	const style: Record<string, string> = { '--foo': '"bar', 'color': 'red' };
+	const element = (
+		<>
+			<i style={style} />
+			<i style={{ color: '&foo' }} />
+		</>
+	);
+
+	expect.addSnapshotSerializer(serializer);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(
+		`<i style="--foo:&quot;bar;color:red"></i><i style="color:&amp;foo"></i>`
+	);
+});
+
 test('keeps raw inline styles as written if an ampersand isn’t protected', () => {
 	const referenceStyle: Record<string, string> = { '--foo': '<' };
 	const commentStyle: Record<string, string> = {

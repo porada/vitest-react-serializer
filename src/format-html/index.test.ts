@@ -89,6 +89,21 @@ test('keeps an inline style as written if formatting drops an escaped space', ()
 	).toMatchInlineSnapshot(`"<div style="--foo:bar\\ "></div>"`);
 });
 
+test('preserves styles that fail parsing or layout checks and formats the next one', () => {
+	expect(
+		formatHTML(
+			'<div><p style></p><p style="--foo:$"></p><p style="width:1PX"></p><p style="color:red"></p></div>'
+		)
+	).toMatchInlineSnapshot(`
+		"<div>
+		  <p style></p>
+		  <p style="--foo:$"></p>
+		  <p style="width:1PX"></p>
+		  <p style="color: red"></p>
+		</div>"
+	`);
+});
+
 test('rejects malformed markup even when an inline style also fails to parse', () => {
 	expect(() => formatHTML('<div><span style="--foo:$">bar</div>')).toThrow(
 		SyntaxError
@@ -101,6 +116,32 @@ test('preserves character references outside strings in inline styles', () => {
 	).toMatchInlineSnapshot(
 		`"<div style="--foo: bar&amp;baz; --bar: qux &lt; quux"></div>"`
 	);
+});
+
+test('formats inline styles without decoding character references twice', () => {
+	expect(
+		formatHTML('<i style="background-image:url(foo?bar=&amp;quot;)"></i>')
+	).toMatchInlineSnapshot(
+		`"<i style="background-image: url(foo?bar=&amp;quot;)"></i>"`
+	);
+});
+
+test('preserves unterminated CSS strings and formats valid inline styles', () => {
+	expect(
+		formatHTML(
+			'<div><p style="color:red;--foo:&#x27;bar"></p><p style="--foo:&quot;bar\\&quot;"></p><p style="--foo:&quot;bar\nbaz&quot;"></p><p style="--foo:&quot;bar&quot;"></p></div>'
+		)
+	).toMatchInlineSnapshot(`
+		"<div>
+		  <p style="color:red;--foo:&#x27;bar"></p>
+		  <p style="--foo:&quot;bar\\&quot;"></p>
+		  <p
+		    style="--foo:&quot;bar
+		baz&quot;"
+		  ></p>
+		  <p style="--foo: &quot;bar&quot;"></p>
+		</div>"
+	`);
 });
 
 test('ignores quotes in comments in inline styles', () => {

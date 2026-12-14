@@ -14,9 +14,6 @@ const MARKUP_START_TAG =
 // Skip the contents of these elements when scanning for attributes.
 const RAW_TEXT_ELEMENT = /^(?:script|style|textarea)$/iu;
 
-// React uses these character references in attribute values.
-const REACT_CHARACTER_REFERENCE = /&(?:#x27|amp|gt|lt|quot);/gu;
-
 // Read each attribute name together with its value, if present.
 const START_TAG_ATTRIBUTE =
 	/([^\t\n\f\r "'/=>]+)(?:([\t\n\f\r ]*=[\t\n\f\r ]*)("[^"]*"|'[^']*'|[^\t\n\f\r >]*))?/gu;
@@ -33,7 +30,7 @@ const STYLE_STRING_START = /^(?:&quot;|&#x27;|')/u;
 // open a string. A backslash consumes the next character or reference. Match
 // quoted strings and standalone character references separately.
 const STYLE_TOKEN =
-	/\/\*[\s\S]*?(?:\*\/|$)|&quot;(?:\\[\s\S]|(?!&quot;)[^\\])*(?:&quot;|$)|(?:&#x27;|')(?:\\[\s\S]|(?!&#x27;|')[^\\])*(?:&#x27;|'|$)|\\(?:&(?:#x27|amp|gt|lt|quot);|[\s\S])|&(?:amp|gt|lt);/gu;
+	/\/\*[\s\S]*?(?:\*\/|$)|&quot;(?:\\[\s\S]|(?!&quot;)[^\\])*&quot;|(?:&#x27;|')(?:\\[\s\S]|(?!&#x27;|')[^\\])*(?:&#x27;|')|\\(?:&(?:#x27|amp|gt|lt|quot);|[\s\S])|&(?:amp|gt|lt);/gu;
 
 // Match `STYLE_TOKEN` at the current index without scanning ahead.
 const STYLE_TOKEN_AT = new RegExp(STYLE_TOKEN.source, 'uy');
@@ -50,6 +47,30 @@ async function loadFormatter() {
 	const formatter = await import('@wasm-fmt/web_fmt/vite');
 	await formatter.default();
 	return formatter;
+}
+
+/**
+ * Checks for CSS parse errors that placeholders could hide. Accepts only
+ * character references React uses to escape attribute values.
+ */
+function canFormatEscapedStyle(text: string) {
+	const css = text
+		.replaceAll('&#x27;', "'")
+		.replaceAll('&gt;', '>')
+		.replaceAll('&lt;', '<')
+		.replaceAll('&quot;', '"');
+
+	if (/&(?!amp;)/u.test(css)) {
+		return false;
+	}
+
+	try {
+		// Decoding `&amp;` first would turn `&amp;quot;` into `"`.
+		format(css.replaceAll('&amp;', '&'), 'style.css');
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 /**
@@ -162,15 +183,14 @@ function replaceAttributes(
 }
 
 /**
- * Lists `style` values in document order. Keeps the original spelling for
- * retries and removes surrounding quotes for comparison.
+ * Lists formatted `style` values in document order for comparison.
  */
 function readStyleAttributes(markup: string) {
-	const styles: Array<{ text: string; value: string }> = [];
+	const styles: string[] = [];
 
 	replaceAttributes(markup, (match, name, _separator, value = '') => {
 		if (name.toLowerCase() === 'style') {
-			styles.push({ text: unquote(value), value });
+			styles.push(unquote(value));
 		}
 
 		return match;
@@ -210,15 +230,14 @@ function skipWhitespace(text: string, index: number) {
  * Returns the attribute value without any surrounding quotes.
  */
 function unquote(value: string) {
-	const quote = /^["']/u.exec(value)?.[0] ?? '';
-	return value.slice(quote.length, value.length - quote.length);
+	return /^["']/u.test(value) ? value.slice(1, -1) : value;
 }
 
 /**
- * Protects class names and attribute text the formatter could misread.
- * Preserves the `style` values at the indexes in `keptStyles`.
+ * Protects attributes the formatter could misread and saves the original
+ * `style` values for comparison and retries.
  */
-function protectAttributes(html: string, keptStyles: ReadonlySet<number>) {
+function protectAttributes(html: string, keptStyles?: ReadonlySet<number>) {
 	const text = html.toLowerCase();
 	let prefix = 'vrs';
 
@@ -227,8 +246,8 @@ function protectAttributes(html: string, keptStyles: ReadonlySet<number>) {
 		prefix += '_';
 	}
 
+	const styles: string[] = [];
 	const tokens: string[] = [];
-	let styleIndex = 0;
 
 	// Pad short placeholders to the requested width. A wider placeholder can
 	// change where the formatter breaks a line.
@@ -268,29 +287,29 @@ function protectAttributes(html: string, keptStyles: ReadonlySet<number>) {
 		separator?: string,
 		value?: string
 	) => {
-		const isStyle = name.toLowerCase() === 'style';
-		const isKeptStyle = isStyle && keptStyles.has(styleIndex++);
+		const attribute = name.toLowerCase();
+
+		// Count bare `style` attributes so the indexes match after formatting.
+		if (attribute === 'style') {
+			styles.push(value ?? '');
+		}
 
 		if (separator === undefined || value === undefined) {
 			return match;
 		}
 
-		const quote = /^["']/u.exec(value)?.[0] ?? '';
-		const text = value.slice(quote.length, value.length - quote.length);
+		if (attribute === 'style') {
+			if (keptStyles?.has(styles.length - 1)) {
+				return renameAttribute(name, separator, value);
+			}
 
-		if (isKeptStyle) {
-			return renameAttribute(name, separator, value);
-		}
+			if (!value.includes('&')) {
+				return match;
+			}
 
-		if (isStyle && text.includes('&')) {
-			// Protect tokens only in a double-quoted value where every
-			// ampersand starts a React character reference. Other references
-			// can decode to quotes or comment delimiters. Rename the attribute
-			// in all other cases to preserve its value.
-			if (
-				quote !== '"' ||
-				text.replaceAll(REACT_CHARACTER_REFERENCE, '').includes('&')
-			) {
+			const text = unquote(value);
+
+			if (!value.startsWith('"') || !canFormatEscapedStyle(text)) {
 				return renameAttribute(name, separator, value);
 			}
 
@@ -299,8 +318,8 @@ function protectAttributes(html: string, keptStyles: ReadonlySet<number>) {
 
 		// The formatter trims Unicode whitespace at both ends of a class list.
 		// Temporarily rename the attribute when that would change a class name.
-		if (name.toLowerCase() === 'class') {
-			return CLASS_EDGE_WHITESPACE.test(text)
+		if (attribute === 'class') {
+			return CLASS_EDGE_WHITESPACE.test(unquote(value))
 				? renameAttribute(name, separator, value)
 				: match;
 		}
@@ -313,39 +332,33 @@ function protectAttributes(html: string, keptStyles: ReadonlySet<number>) {
 		return renameAttribute(name, separator, value);
 	};
 
-	const placeholderPattern = new RegExp(
-		`(['"]?)${prefix}(\\d+)_*${prefix}\\1`,
-		'gu'
-	);
+	const restore = (formatted: string) => {
+		if (tokens.length === 0) {
+			return formatted;
+		}
 
-	return {
-		html: replaceAttributes(html, protectAttribute),
-		restore: (formatted: string) =>
-			formatted.replaceAll(
-				placeholderPattern,
-				(match, _quote, index: string) => {
-					/* v8 ignore next -- @preserve */
-					return tokens[Number(index)] ?? match;
-				}
-			),
+		const pattern = new RegExp(
+			`(['"]?)${prefix}(\\d+)_*${prefix}\\1`,
+			'gu'
+		);
+		return formatted.replaceAll(pattern, (match, _quote, index: string) => {
+			/* v8 ignore next -- @preserve */
+			return tokens[Number(index)] ?? match;
+		});
 	};
+
+	return { html: replaceAttributes(html, protectAttribute), restore, styles };
 }
 
 /**
  * Formats HTML and restores protected attribute names and CSS tokens.
  */
 function formatMarkup(
-	html: string,
-	indentWidth: number,
-	keptStyles: ReadonlySet<number> = new Set()
+	{ html, restore }: ReturnType<typeof protectAttributes>,
+	indentWidth: number
 ) {
-	const { html: protectedHTML, restore } = protectAttributes(
-		html,
-		keptStyles
-	);
-
 	return restore(
-		format(protectedHTML, 'index.html', {
+		format(html, 'index.html', {
 			indentStyle: 'space',
 			indentWidth,
 			markup: {
@@ -368,25 +381,36 @@ function formatMarkup(
  * it or the formatted value fails the layout check.
  */
 function formatStyles(html: string, indentWidth: number) {
-	const styles = readStyleAttributes(html);
+	const markup = protectAttributes(html);
+	const { styles } = markup;
+
+	if (styles.length === 0) {
+		return formatMarkup(markup, indentWidth);
+	}
+
 	const keptStyles = new Set<number>();
+	const retry = () =>
+		formatMarkup(protectAttributes(html, keptStyles), indentWidth);
 	let formatted: string;
 
 	try {
-		formatted = formatMarkup(html, indentWidth);
+		formatted = formatMarkup(markup, indentWidth);
 	} catch (error) {
 		// Test each style in isolation and preserve the ones that fail. Report
 		// the original error if the retry also fails.
 		for (const [index, style] of styles.entries()) {
 			try {
-				formatMarkup(`<i style=${style.value}></i>`, indentWidth);
+				formatMarkup(
+					protectAttributes(`<i style=${style}></i>`),
+					indentWidth
+				);
 			} catch {
 				keptStyles.add(index);
 			}
 		}
 
 		try {
-			formatted = formatMarkup(html, indentWidth, keptStyles);
+			formatted = retry();
 		} catch {
 			throw error;
 		}
@@ -395,7 +419,7 @@ function formatStyles(html: string, indentWidth: number) {
 	// Compare after restoring placeholders to catch changes made during
 	// restoration. Pair styles by index because the formatter preserves
 	// attribute order. If the counts differ, keep all the original values.
-	for (;;) {
+	while (keptStyles.size < styles.length) {
 		const formattedStyles = readStyleAttributes(formatted);
 		const keptCount = keptStyles.size;
 
@@ -409,18 +433,20 @@ function formatStyles(html: string, indentWidth: number) {
 			if (
 				!keptStyles.has(index) &&
 				(formattedStyle === undefined ||
-					!changesOnlyLayout(style.text, formattedStyle.text))
+					!changesOnlyLayout(unquote(style), formattedStyle))
 			) {
 				keptStyles.add(index);
 			}
 		}
 
 		if (keptStyles.size === keptCount) {
-			return formatted;
+			break;
 		}
 
-		formatted = formatMarkup(html, indentWidth, keptStyles);
+		formatted = retry();
 	}
+
+	return formatted;
 }
 
 /**
