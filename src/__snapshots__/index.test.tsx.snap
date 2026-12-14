@@ -1,0 +1,10 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`respects \`snapshotFormat.indent\` in external snapshots 1`] = `
+{
+    "list": <ul>
+        <li>foo</li>
+        <li>bar</li>
+    </ul>,
+}
+`;

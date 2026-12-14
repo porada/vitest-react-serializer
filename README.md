@@ -72,7 +72,7 @@ export default defineConfig({
 });
 ```
 
-Alternatively, scope the serializer to a test file (or even a single test) using `expect.addSnapshotSerializer`.
+Alternatively, scope the serializer to a test file using `expect.addSnapshotSerializer`.
 
 ```ts
 import { beforeAll, expect } from 'vitest';

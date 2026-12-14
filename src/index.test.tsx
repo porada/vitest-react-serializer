@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { createElement, Suspense, use } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
-import { expect, expectTypeOf, test } from 'vitest';
+import { beforeAll, expect, expectTypeOf, test } from 'vitest';
 import serializer, * as exports from './index.ts';
 
 const TEST_JSX = (
@@ -10,6 +10,10 @@ const TEST_JSX = (
 		<li>bar</li>
 	</ul>
 );
+
+beforeAll(() => {
+	expect.addSnapshotSerializer(serializer);
+});
 
 test('exposes correct public API', () => {
 	expectTypeOf(serializer).toEqualTypeOf<{
@@ -23,10 +27,10 @@ test('exposes correct public API', () => {
 
 	expect({ ...exports }).toMatchInlineSnapshot(`
 		{
-		  "default": {
-		    "serialize": [Function],
-		    "test": [Function],
-		  },
+		    "default": {
+		        "serialize": [Function],
+		        "test": [Function],
+		    },
 		}
 	`);
 });
@@ -36,34 +40,22 @@ test('identifies React elements', () => {
 	expect(serializer.test('div')).toBe(false);
 });
 
-test('preserves component errors', () => {
-	const error = new Error('Expected component error');
-
+test.each([
+	['an `Error`', new Error('Expected component error')],
+	[
+		'an `Error` that mentions suspension',
+		new Error('Request suspended while responding to synchronous input'),
+	],
+	['a string', 'foo'],
+	['an object', { foo: 'bar' }],
+	['`null`', null],
+	['`undefined`', undefined],
+])('rethrows %s from a component', (_label, error) => {
 	const ThrowsAtRuntime = () => {
 		throw error;
 	};
 
-	let result: unknown;
-
-	try {
-		serializer.serialize(<ThrowsAtRuntime />);
-	} catch (caughtError) {
-		result = caughtError;
-	}
-
-	expect(result).toBe(error);
-});
-
-test('preserves component errors that mention suspension', () => {
-	const error = new Error(
-		'Request suspended while responding to synchronous input'
-	);
-
-	const ThrowsAtRuntime = () => {
-		throw error;
-	};
-
-	let result: unknown;
+	let result: unknown = Symbol('no error');
 
 	try {
 		serializer.serialize(<ThrowsAtRuntime />);
@@ -267,67 +259,75 @@ test('formats rendered components as indented HTML', () => {
 		</footer>
 	);
 
-	expect.addSnapshotSerializer(serializer);
-
 	expect(<Button />).toMatchInlineSnapshot(
 		`<button type="button">Click me</button>`
 	);
 
 	expect(<Form />).toMatchInlineSnapshot(`
 		<form
-		  name="login"
-		  autoComplete="on"
-		  noValidate=""
-		  action="/login"
-		  method="post"
+		    name="login"
+		    autoComplete="on"
+		    noValidate=""
+		    action="/login"
+		    method="post"
 		>
-		  <div class="form-field">
-		    <label for="username">Email address<input
-		        id="username"
-		        type="email"
-		        autoComplete="username webauthn"
-		        required=""
-		        autofocus=""
-		        name="username"
-		      /></label>
-		  </div>
-		  <button type="submit">Continue</button>
-		  <footer>
-		    <p class="form-notice">
-		      Don’t have an account? <a
-		        class="form-notice-link"
-		        href="/sign-up"
-		      >Sign up</a>.
-		    </p>
-		  </footer>
+		    <div class="form-field">
+		        <label for="username">Email address<input
+		                id="username"
+		                type="email"
+		                autoComplete="username webauthn"
+		                required=""
+		                autofocus=""
+		                name="username"
+		            /></label>
+		    </div>
+		    <button type="submit">Continue</button>
+		    <footer>
+		        <p class="form-notice">
+		            Don’t have an account? <a
+		                class="form-notice-link"
+		                href="/sign-up"
+		            >Sign up</a>.
+		        </p>
+		    </footer>
 		</form>
 	`);
 
 	expect(<Profile />).toMatchInlineSnapshot(`
 		<section>
-		  <h1>Hedy Lamarr</h1>
-		  <ul>
-		    <li><strong>Profession:</strong> Actress and inventor</li>
-		    <li><strong>Awards:</strong> National Inventors Hall of Fame</li>
-		    <li><strong>Born:</strong> November 9, 1914</li>
-		  </ul>
-		  <p>
-		    Hedy Lamarr was an Austrian-born American actress and inventor who pioneered
-		    early techniques for spread spectrum communications.
-		  </p>
+		    <h1>Hedy Lamarr</h1>
+		    <ul>
+		        <li><strong>Profession:</strong> Actress and inventor</li>
+		        <li><strong>Awards:</strong> National Inventors Hall of Fame</li>
+		        <li><strong>Born:</strong> November 9, 1914</li>
+		    </ul>
+		    <p>
+		        Hedy Lamarr was an Austrian-born American actress and inventor who
+		        pioneered early techniques for spread spectrum communications.
+		    </p>
 		</section>
 	`);
 
 	expect(<Signature />).toMatchInlineSnapshot(`
 		<footer>
-		  <address>Hedy Lamarr Foundation<br />Vienna, Austria</address>
-		  <hr /><img
-		    src="logo.svg"
-		    alt="Hedy Lamarr Foundation"
-		    loading="lazy"
-		  />
+		    <address>Hedy Lamarr Foundation<br />Vienna, Austria</address>
+		    <hr /><img
+		        src="logo.svg"
+		        alt="Hedy Lamarr Foundation"
+		        loading="lazy"
+		    />
 		</footer>
 	`);
+});
+
+test('respects `snapshotFormat.indent` in external snapshots', () => {
+	expect({ list: TEST_JSX }).toMatchSnapshot();
+});
+
+test('renders React elements as HTML in file snapshots', async () => {
+	await expect(TEST_JSX).toMatchFileSnapshot(
+		'./__snapshots__/list.html.snap'
+	);
 });
 
 test('preserves Unicode whitespace at the ends of class lists', () => {
@@ -340,21 +340,19 @@ test('preserves Unicode whitespace at the ends of class lists', () => {
 		</section>
 	);
 
-	expect.addSnapshotSerializer(serializer);
-
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
 	);
 	expect(element).toMatchInlineSnapshot(`
 		<section>
-		  <p class="\u00A0foo"></p>
-		  <p class="foo \u2003"></p>
-		  <p
-		    class="\tfoo
+		    <p class="\u00A0foo"></p>
+		    <p class="foo \u2003"></p>
+		    <p
+		        class="\tfoo
 		bar\fbaz
 		 qux\u00A0"
-		  ></p>
-		  <p class="foo\u00A0bar\u2003baz"></p>
+		    ></p>
+		    <p class="foo\u00A0bar\u2003baz"></p>
 		</section>
 	`);
 });
@@ -369,14 +367,12 @@ test('preserves quoted strings in inline styles', () => {
 		/>
 	);
 
-	expect.addSnapshotSerializer(serializer);
-
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
 	);
 	expect(element).toMatchInlineSnapshot(`
 		<div
-		  style="background-image: image-set(&quot;foo.png&quot; 1x); font-family: &quot;Helvetica Neue&quot;, &#x27;Segoe UI&#x27;, sans-serif"
+		    style="background-image: image-set(&quot;foo.png&quot; 1x); font-family: &quot;Helvetica Neue&quot;, &#x27;Segoe UI&#x27;, sans-serif"
 		></div>
 	`);
 });
@@ -389,8 +385,6 @@ test('keeps inline styles as written if the decoded CSS fails to parse', () => {
 			<i style={{ color: '&foo' }} />
 		</>
 	);
-
-	expect.addSnapshotSerializer(serializer);
 
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
@@ -418,24 +412,22 @@ test('keeps raw inline styles as written if an ampersand isn’t protected', () 
 		</section>
 	);
 
-	expect.addSnapshotSerializer(serializer);
-
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
 	);
 	expect(element).toMatchInlineSnapshot(`
 		<section>
-		  <p style="--foo: &lt;"></p>
-		  <p style="--foo:1 /* bar &amp; baz */;color:red"></p>
-		  <div>
-		    <p style="--foo:&lt;"></p>
-		    <p style="--foo:&lt;;color:red"></p>
-		    <p style="font-family: &quot;foo bar&quot;"></p>
-		    <p style="font-family: &#34;foo bar&#34;"></p>
-		    <p style="font-family:&quot;foo&quot;"></p>
-		    <p style="--foo:&quot;bar&#34; &#x27;&quot;  ,  &#x27;"></p>
-		    <p style="--foo:&quot;bar&#34;/*&quot;  ,  baz*/"></p>
-		  </div>
+		    <p style="--foo: &lt;"></p>
+		    <p style="--foo:1 /* bar &amp; baz */;color:red"></p>
+		    <div>
+		        <p style="--foo:&lt;"></p>
+		        <p style="--foo:&lt;;color:red"></p>
+		        <p style="font-family: &quot;foo bar&quot;"></p>
+		        <p style="font-family: &#34;foo bar&#34;"></p>
+		        <p style="font-family:&quot;foo&quot;"></p>
+		        <p style="--foo:&quot;bar&#34; &#x27;&quot;  ,  &#x27;"></p>
+		        <p style="--foo:&quot;bar&#34;/*&quot;  ,  baz*/"></p>
+		    </div>
 		</section>
 	`);
 });
@@ -459,14 +451,12 @@ test('preserves CSS unit case, non-ASCII whitespace, and declaration separators'
 		</>
 	);
 
-	expect.addSnapshotSerializer(serializer);
-
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
 	);
 	expect(element).toMatchInlineSnapshot(`
 		<p style="--foo:a{};color:red"></p><p style="font-family:foo\u0085"></p><p
-		  style="width:1PX"
+		    style="width:1PX"
 		></p><p style="color: red"></p><div><p style="--foo:a{};color:red"></p></div>
 	`);
 });
@@ -483,14 +473,12 @@ test('removes whitespace next to semicolons and brackets in inline styles', () =
 		</>
 	);
 
-	expect.addSnapshotSerializer(serializer);
-
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
 	);
 	expect(element).toMatchInlineSnapshot(`
 		<p style="grid-template-columns: [foo] 1fr"></p><div>
-		  <p style="color: red; width: 1px"></p>
+		    <p style="color: red; width: 1px"></p>
 		</div>
 	`);
 });
@@ -504,18 +492,16 @@ test('removes a single trailing semicolon from inline styles', () => {
 		/>
 	);
 
-	expect.addSnapshotSerializer(serializer);
-
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
 	);
 	expect(element).toMatchInlineSnapshot(`
 		<div>
-		  <i style=""></i><i style=""></i><i style="@media all {}"></i><i
-		    style="color: red"
-		  ></i><i style="--foo: {bar:baz; }"></i><i style=";color:red"></i><i
-		    style="color:red;;"
-		  ></i>
+		    <i style=""></i><i style=""></i><i style="@media all {}"></i><i
+		        style="color: red"
+		    ></i><i style="--foo: {bar:baz; }"></i><i style=";color:red"></i><i
+		        style="color:red;;"
+		    ></i>
 		</div>
 	`);
 });
@@ -531,14 +517,12 @@ test('keeps an inline style as written if the CSS parser rejects it', () => {
 		</>
 	);
 
-	expect.addSnapshotSerializer(serializer);
-
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
 	);
 	expect(element).toMatchInlineSnapshot(`
 		<p style="--foo:&lt;!--"></p><p style="--foo:$"></p><p
-		  style="color: red"
+		    style="color: red"
 		></p>
 	`);
 });
@@ -561,24 +545,20 @@ test('matches inline styles in document order across unformatted `<pre>` content
 		</>
 	);
 
-	expect.addSnapshotSerializer(serializer);
-
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
 	);
 	expect(element).toMatchInlineSnapshot(`
 		<p style="--foo:a{};color:red"></p><p
-		  style="color: red"
+		    style="color: red"
 		></p><pre><span style="--foo:a{};color:red"></span><span style="color:red"></span></pre><p
-		  style="--foo:a{};color:red"
+		    style="--foo:a{};color:red"
 		></p><p style="color: red"></p>
 	`);
 });
 
 test('adds a missing space before `+` in an inline `calc()` expression', () => {
 	const element = <div style={{ width: 'calc(1px+ 2px)' }} />;
-
-	expect.addSnapshotSerializer(serializer);
 
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
@@ -591,8 +571,6 @@ test('adds a missing space before `+` in an inline `calc()` expression', () => {
 test('preserves the case of hex colors in inline styles', () => {
 	const style: Record<string, string> = { '--foo': '#Bar', 'color': '#FFF' };
 	const element = <div style={style} />;
-
-	expect.addSnapshotSerializer(serializer);
 
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
@@ -611,16 +589,14 @@ test('avoids placeholder collisions when formatting changes letter case', () => 
 		</>
 	);
 
-	expect.addSnapshotSerializer(serializer);
-
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
 	);
 	expect(element).toMatchInlineSnapshot(`
 		<style>
-		  p {
-		    vrs0vrs: red;
-		  }
+		    p {
+		        vrs0vrs: red;
+		    }
 		</style><p style="--foo: &quot;bar&quot; #VRS0VRS"></p>
 	`);
 });
@@ -628,8 +604,6 @@ test('avoids placeholder collisions when formatting changes letter case', () => 
 test('preserves `on` before escaped characters in inline styles', () => {
 	const style: Record<string, string> = { '--rule': 'version>="2"' };
 	const element = <div style={style} />;
-
-	expect.addSnapshotSerializer(serializer);
 
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
@@ -646,16 +620,14 @@ test('preserves text in attributes starting with `on`', () => {
 		onboarding: 'Step 1: Welcome!',
 	});
 
-	expect.addSnapshotSerializer(serializer);
-
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
 	);
 	expect(element).toMatchInlineSnapshot(`
 		<my-el
-		  on="https://example.com/foo/bar"
-		  onafterprint="foo  bar"
-		  onboarding="Step 1: Welcome!"
+		    on="https://example.com/foo/bar"
+		    onafterprint="foo  bar"
+		    onboarding="Step 1: Welcome!"
 		></my-el>
 	`);
 });
@@ -666,15 +638,13 @@ test('preserves event handler props and their HTML escaping', () => {
 		oninput: "alert('foo')",
 	});
 
-	expect.addSnapshotSerializer(serializer);
-
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
 	);
 	expect(element).toMatchInlineSnapshot(`
 		<my-el
-		  onclick="foo.filter((bar)=&gt;bar&gt;1,&quot;baz&quot;)"
-		  oninput="alert(&#x27;foo&#x27;)"
+		    onclick="foo.filter((bar)=&gt;bar&gt;1,&quot;baz&quot;)"
+		    oninput="alert(&#x27;foo&#x27;)"
 		></my-el>
 	`);
 });
@@ -688,19 +658,17 @@ test('preserves event handlers and their HTML escaping in raw HTML', () => {
 		/>
 	);
 
-	expect.addSnapshotSerializer(serializer);
-
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
 	);
 	expect(element).toMatchInlineSnapshot(`
 		<div>
-		  <button
-		    onclick="foo();bar()"
-		    onfocus='foo("bar")'
-		  >
-		    baz
-		  </button>
+		    <button
+		        onclick="foo();bar()"
+		        onfocus='foo("bar")'
+		    >
+		        baz
+		    </button>
 		</div>
 	`);
 });
@@ -714,17 +682,15 @@ test('preserves `onboarding` values after self-closing SVG scripts and styles', 
 		/>
 	);
 
-	expect.addSnapshotSerializer(serializer);
-
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
 	);
 	expect(element).toMatchInlineSnapshot(`
 		<svg>
-		  <script />
-		  <g onboarding="foo  bar"></g>
-		  <style />
-		  <g onboarding="foo  bar"></g>
+		    <script />
+		    <g onboarding="foo  bar"></g>
+		    <style />
+		    <g onboarding="foo  bar"></g>
 		</svg>
 	`);
 });
@@ -748,8 +714,6 @@ test('indents multi-line output to its depth in a nested snapshot', () => {
 		</head>
 	);
 
-	expect.addSnapshotSerializer(serializer);
-
 	const nest = (children: ReactNode) => ({
 		props: {
 			children,
@@ -758,91 +722,83 @@ test('indents multi-line output to its depth in a nested snapshot', () => {
 
 	expect(nest(<Code />)).toMatchInlineSnapshot(`
 		{
-		  "props": {
-		    "children": <figure>
-		      <pre><code>function foo(bar, baz) {
-		    	return bar + baz;
-		    }</code></pre>
-		    </figure>,
-		  },
+		    "props": {
+		        "children": <figure>
+		            <pre><code>function foo(bar, baz) {
+		        \treturn bar + baz;
+		        }</code></pre>
+		        </figure>,
+		    },
 		}
 	`);
 
 	expect(nest(<Head />)).toMatchInlineSnapshot(`
 		{
-		  "props": {
-		    "children": <head>
-		      <title>Foo</title>
-		      <style>
-		        .foo {
-		          color: red;
-		        }
-		      </style>
-		      <script>
-		        const foo = 1;
-		        console.log(foo);
-		      </script>
-		    </head>,
-		  },
+		    "props": {
+		        "children": <head>
+		            <title>Foo</title>
+		            <style>
+		                .foo {
+		                    color: red;
+		                }
+		            </style>
+		            <script>
+		                const foo = 1;
+		                console.log(foo);
+		            </script>
+		        </head>,
+		    },
 		}
 	`);
 });
 
 test('leaves empty lines unindented in a nested snapshot', () => {
-	expect.addSnapshotSerializer(serializer);
-
 	expect({
 		children: <pre>{'foo\n\n  bar'}</pre>,
 	}).toMatchInlineSnapshot(`
 		{
-		  "children": <pre>foo
+		    "children": <pre>foo
 
-		    bar</pre>,
+		      bar</pre>,
 		}
 	`);
 });
 
 test('indents lines after a lone carriage return in a nested snapshot', () => {
-	expect.addSnapshotSerializer(serializer);
-
 	expect({
 		children: <pre>{'foo\rbar\r\rbaz'}</pre>,
 	}).toMatchInlineSnapshot(`
 		{
-		  "children": <pre>foo
-		  bar
+		    "children": <pre>foo
+		    bar
 
-		  baz</pre>,
+		    baz</pre>,
 		}
 	`);
 });
 
 test('indents the delimiter after a final line break in a nested snapshot', () => {
-	expect.addSnapshotSerializer(serializer);
-
 	expect({
 		cr: <>{'foo\r\r'}</>,
 		crlf: <>{'foo\r\n\r\n'}</>,
 		lf: <>{'foo\n\n'}</>,
 	}).toMatchInlineSnapshot(`
 		{
-		  "cr": foo
+		    "cr": foo
 
-		  ,
-		  "crlf": foo
+		    ,
+		    "crlf": foo
 
-		  ,
-		  "lf": foo
+		    ,
+		    "lf": foo
 
-		  ,
+		    ,
 		}
 	`);
 });
 
 test('preserves whitespace in text-only output', () => {
 	const Label = () => '  foo   bar  ';
-
-	expect.addSnapshotSerializer(serializer);
 
 	expect({
 		component: <Label />,
@@ -856,10 +812,10 @@ test('preserves whitespace in text-only output', () => {
 		whitespace: <>{'   '}</>,
 	}).toMatchInlineSnapshot(`
 		{
-		  "component":   foo   bar  ,
-		  "empty": ,
-		  "fragments": foo  bar,
-		  "whitespace":    ,
+		    "component":   foo   bar  ,
+		    "empty": ,
+		    "fragments": foo  bar,
+		    "whitespace":    ,
 		}
 	`);
 });
@@ -886,8 +842,22 @@ test('minifies output for an empty `indent`', () => {
 	);
 });
 
+test('accepts the maximum `indent` width', () => {
+	const indent = ' '.repeat(255);
+	const element = (
+		<ul>
+			<li />
+			<li />
+		</ul>
+	);
+
+	expect(serializer.serialize(element, { indent })).toBe(
+		`<ul>\n${indent}<li></li>\n${indent}<li></li>\n</ul>`
+	);
+});
+
 test('rejects `indent` widths beyond the formatter’s limit', () => {
 	expect(() =>
-		serializer.serialize(TEST_JSX, { indent: ' '.repeat(999) })
+		serializer.serialize(TEST_JSX, { indent: ' '.repeat(256) })
 	).toThrow(SyntaxError);
 });

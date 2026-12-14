@@ -41,5 +41,8 @@ export default defineConfig({
 				},
 			},
 		],
+		snapshotFormat: {
+			indent: 4,
+		},
 	},
 });
