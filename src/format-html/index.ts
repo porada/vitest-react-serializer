@@ -1,3 +1,5 @@
+import decodeReactEscapes from '../decode-react-escapes/index.ts';
+
 const { format } = await loadFormatter();
 
 const ASCII_WHITESPACE = new Set(['\t', '\n', '\f', '\r', ' ']);
@@ -54,37 +56,18 @@ async function loadFormatter() {
  * character references React uses to escape attribute values.
  */
 function canFormatEscapedStyle(text: string) {
-	const css = text
-		.replaceAll('&#x27;', "'")
-		.replaceAll('&gt;', '>')
-		.replaceAll('&lt;', '<')
-		.replaceAll('&quot;', '"');
+	const { decoded, hasOtherAmpersands } = decodeReactEscapes(text);
 
-	if (/&(?!amp;)/u.test(css)) {
+	if (hasOtherAmpersands) {
 		return false;
 	}
 
 	try {
-		// Decoding `&amp;` first would turn `&amp;quot;` into `"`.
-		format(css.replaceAll('&amp;', '&'), 'style.css');
+		format(decoded, 'style.css');
 		return true;
 	} catch {
 		return false;
 	}
-}
-
-/**
- * Detects a self-closing start tag. A slash at the end of an unquoted attribute
- * value belongs to the value.
- */
-function closesStartTag(attributes: string) {
-	let end = 0;
-
-	for (const attribute of attributes.matchAll(START_TAG_ATTRIBUTE)) {
-		end = attribute.index + attribute[0].length;
-	}
-
-	return attributes.endsWith('/') && end < attributes.length;
 }
 
 /**
@@ -140,20 +123,10 @@ function endsStyle(rest: string) {
 }
 
 /**
- * Returns the markup after applying `replacer` to each start tag attribute.
+ * Yields start tag attributes and their offsets in the original markup.
  */
-function replaceAttributes(
-	markup: string,
-	replacer: (
-		match: string,
-		name: string,
-		separator?: string,
-		value?: string
-	) => string
-) {
+function* readAttributes(markup: string) {
 	const pattern = new RegExp(MARKUP_START_TAG);
-	let result = '';
-	let cursor = 0;
 
 	for (
 		let match = pattern.exec(markup);
@@ -167,19 +140,32 @@ function replaceAttributes(
 			continue;
 		}
 
-		result += `${markup.slice(cursor, match.index)}<${name}${attributes.replaceAll(START_TAG_ATTRIBUTE, replacer)}>`;
-		cursor = pattern.lastIndex;
+		const start = match.index + 1 + name.length;
+		let end = 0;
+
+		for (const attribute of attributes.matchAll(START_TAG_ATTRIBUTE)) {
+			const [text, attributeName, separator, value] = attribute;
+			end = attribute.index + text.length;
+			yield {
+				index: start + attribute.index,
+				name: attributeName!,
+				separator,
+				text,
+				value,
+			};
+		}
+
+		// A slash at the end of an unquoted value belongs to that value.
+		const selfClosing = attributes.endsWith('/') && end < attributes.length;
 
 		// Skip to the end tag of a raw text element unless its start tag closes
 		// itself, which the formatter reads as an empty element.
-		if (RAW_TEXT_ELEMENT.test(name) && !closesStartTag(attributes)) {
+		if (RAW_TEXT_ELEMENT.test(name) && !selfClosing) {
 			const endTag = new RegExp(`</${name}[\\t\\n\\f\\r />]`, 'giu');
-			endTag.lastIndex = cursor;
+			endTag.lastIndex = pattern.lastIndex;
 			pattern.lastIndex = endTag.exec(markup)?.index ?? markup.length;
 		}
 	}
-
-	return result + markup.slice(cursor);
 }
 
 /**
@@ -188,13 +174,11 @@ function replaceAttributes(
 function readStyleAttributes(markup: string) {
 	const styles: string[] = [];
 
-	replaceAttributes(markup, (match, name, _separator, value = '') => {
+	for (const { name, value = '' } of readAttributes(markup)) {
 		if (name.toLowerCase() === 'style') {
 			styles.push(unquote(value));
 		}
-
-		return match;
-	});
+	}
 
 	return styles;
 }
@@ -347,7 +331,20 @@ function protectAttributes(html: string, keptStyles?: ReadonlySet<number>) {
 		});
 	};
 
-	return { html: replaceAttributes(html, protectAttribute), restore, styles };
+	let result = '';
+	let cursor = 0;
+
+	for (const attribute of readAttributes(html)) {
+		const { index, name, separator, text, value } = attribute;
+		const replacement = protectAttribute(text, name, separator, value);
+
+		if (replacement !== text) {
+			result += html.slice(cursor, index) + replacement;
+			cursor = index + text.length;
+		}
+	}
+
+	return { html: result + html.slice(cursor), restore, styles };
 }
 
 /**

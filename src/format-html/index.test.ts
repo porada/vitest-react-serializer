@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { assert, expect, test } from 'vitest';
 import formatHTML from './index.ts';
 
 test('breaks block-level children onto indented lines', () => {
@@ -30,9 +30,10 @@ test('rejects malformed markup', () => {
 		result = error;
 	}
 
-	expect(result).toBeInstanceOf(SyntaxError);
-	expect((result as Error).cause).toBeTypeOf('string');
-	expect((result as Error).message.split('\n')[0]).toMatchInlineSnapshot(
+	assert.instanceOf(result, SyntaxError);
+
+	expect(result.cause).toBeTypeOf('string');
+	expect(result.message.split('\n')[0]).toMatchInlineSnapshot(
 		`"[vitest-react-serializer] Failed to format rendered component HTML:"`
 	);
 });
@@ -104,10 +105,20 @@ test('preserves styles that fail parsing or layout checks and formats the next o
 	`);
 });
 
-test('rejects malformed markup even when an inline style also fails to parse', () => {
-	expect(() => formatHTML('<div><span style="--foo:$">bar</div>')).toThrow(
-		SyntaxError
-	);
+test('reports the original closing tag position when formatting fails twice', () => {
+	const input = '<div><span style="--foo:$">bar</div>';
+	let result: unknown;
+
+	try {
+		formatHTML(input);
+	} catch (error) {
+		result = error;
+	}
+
+	assert.instanceOf(result, SyntaxError);
+
+	// Renaming the `style` attribute on retry shifts the closing tag.
+	expect(result.cause).toContain(`pos: ${input.indexOf('</div>') + 1},`);
 });
 
 test('preserves character references outside strings in inline styles', () => {

@@ -10,7 +10,7 @@ import {
 	use,
 } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
-import { expect, test } from 'vitest';
+import { assert, expect, test } from 'vitest';
 import {
 	assertSynchronousReactTree,
 	createSuspensionErrorMessage,
@@ -112,7 +112,8 @@ test('identifies React suspension errors', () => {
 		result = error;
 	}
 
-	expect(result).toBeInstanceOf(Error);
+	assert.instanceOf(result, Error);
+
 	expect(isReactSuspensionError(result)).toBe(true);
 	expect(isReactSuspensionError(new Error('Expected component error'))).toBe(
 		false
@@ -122,9 +123,7 @@ test('identifies React suspension errors', () => {
 			new Error('Request suspended while responding to synchronous input')
 		)
 	).toBe(false);
-	expect(isReactSuspensionError({ message: (result as Error).message })).toBe(
-		false
-	);
+	expect(isReactSuspensionError({ message: result.message })).toBe(false);
 });
 
 test('identifies React thenables', () => {
@@ -223,7 +222,7 @@ test('includes errors behind rendered `Suspense` fallbacks', () => {
 	};
 
 	const ThrowsNonError = () => {
-		throw 'Thrown <Component /> value';
+		throw 'Thrown <Component /> value with literal &quot;';
 	};
 
 	expect(() =>
@@ -249,6 +248,6 @@ test('includes errors behind rendered `Suspense` fallbacks', () => {
 
 		Switched to client rendering because the server rendering errored:
 
-		Thrown <Component /> value]
+		Thrown <Component /> value with literal &quot;]
 	`);
 });

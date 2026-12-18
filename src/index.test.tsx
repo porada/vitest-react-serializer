@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { createElement, Suspense, use } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
-import { beforeAll, expect, expectTypeOf, test } from 'vitest';
+import { assert, beforeAll, expect, expectTypeOf, test } from 'vitest';
 import serializer, * as exports from './index.ts';
 
 const TEST_JSX = (
@@ -87,9 +87,10 @@ test('rejects components that suspend', () => {
 		result = error;
 	}
 
-	expect(result).toBeInstanceOf(TypeError);
-	expect((result as Error).cause).toBeInstanceOf(Error);
-	expect((result as Error).message.split('\n')[0]).toMatchInlineSnapshot(
+	assert.instanceOf(result, TypeError);
+
+	expect(result.cause).toBeInstanceOf(Error);
+	expect(result.message.split('\n')[0]).toMatchInlineSnapshot(
 		`"[vitest-react-serializer] Failed to render component. Snapshot serializers run synchronously, but a component suspended:"`
 	);
 });
@@ -332,28 +333,23 @@ test('renders React elements as HTML in file snapshots', async () => {
 
 test('preserves Unicode whitespace at the ends of class lists', () => {
 	const element = (
-		<section>
+		<>
 			<p className={'\u00A0foo'} />
 			<p className={'foo \u2003'} />
 			<p className={'\tfoo\nbar\fbaz\r qux\u00A0'} />
 			<p className={' \tfoo\u00A0bar\u2003baz\n'} />
-		</section>
+		</>
 	);
 
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
 	);
 	expect(element).toMatchInlineSnapshot(`
-		<section>
-		    <p class="\u00A0foo"></p>
-		    <p class="foo \u2003"></p>
-		    <p
-		        class="\tfoo
+		<p class="\u00A0foo"></p><p class="foo \u2003"></p><p
+		    class="\tfoo
 		bar\fbaz
 		 qux\u00A0"
-		    ></p>
-		    <p class="foo\u00A0bar\u2003baz"></p>
-		</section>
+		></p><p class="foo\u00A0bar\u2003baz"></p>
 	`);
 });
 
@@ -401,7 +397,7 @@ test('keeps raw inline styles as written if an ampersand isn’t protected', () 
 		'color': 'red',
 	};
 	const element = (
-		<section>
+		<>
 			<p style={referenceStyle} />
 			<p style={commentStyle} />
 			<div
@@ -409,26 +405,24 @@ test('keeps raw inline styles as written if an ampersand isn’t protected', () 
 					__html: '<p style=\'--foo:&lt;\'></p><p style=\'--foo:&lt;;color:red\'></p><p style=\'font-family: &quot;foo bar&quot;\'></p><p style="font-family: &#34;foo bar&#34;"></p><p style=font-family:&quot;foo&quot;></p><p style="--foo:&quot;bar&#34; &#x27;&quot;  ,  &#x27;"></p><p style="--foo:&quot;bar&#34;/*&quot;  ,  baz*/"></p>',
 				}}
 			/>
-		</section>
+		</>
 	);
 
 	expect(serializer.serialize(element, { min: true })).toBe(
 		renderToString(element)
 	);
 	expect(element).toMatchInlineSnapshot(`
-		<section>
-		    <p style="--foo: &lt;"></p>
-		    <p style="--foo:1 /* bar &amp; baz */;color:red"></p>
-		    <div>
-		        <p style="--foo:&lt;"></p>
-		        <p style="--foo:&lt;;color:red"></p>
-		        <p style="font-family: &quot;foo bar&quot;"></p>
-		        <p style="font-family: &#34;foo bar&#34;"></p>
-		        <p style="font-family:&quot;foo&quot;"></p>
-		        <p style="--foo:&quot;bar&#34; &#x27;&quot;  ,  &#x27;"></p>
-		        <p style="--foo:&quot;bar&#34;/*&quot;  ,  baz*/"></p>
-		    </div>
-		</section>
+		<p style="--foo: &lt;"></p><p
+		    style="--foo:1 /* bar &amp; baz */;color:red"
+		></p><div>
+		    <p style="--foo:&lt;"></p>
+		    <p style="--foo:&lt;;color:red"></p>
+		    <p style="font-family: &quot;foo bar&quot;"></p>
+		    <p style="font-family: &#34;foo bar&#34;"></p>
+		    <p style="font-family:&quot;foo&quot;"></p>
+		    <p style="--foo:&quot;bar&#34; &#x27;&quot;  ,  &#x27;"></p>
+		    <p style="--foo:&quot;bar&#34;/*&quot;  ,  baz*/"></p>
+		</div>
 	`);
 });
 
@@ -840,6 +834,23 @@ test('minifies output for an empty `indent`', () => {
 	expect(serializer.serialize(TEST_JSX, { indent: '', min: false })).toBe(
 		serializer.serialize(TEST_JSX, { min: true })
 	);
+});
+
+test('omits React markers and enclosing indentation in minified output', () => {
+	const element = (
+		<Suspense fallback={null}>
+			<pre>
+				{'foo\n'}
+				bar
+			</pre>
+		</Suspense>
+	);
+	const expected = renderToStaticMarkup(element);
+
+	expect(renderToString(element)).not.toBe(expected);
+	expect(
+		serializer.serialize(element, { indent: '', min: true }, '    ')
+	).toBe(expected);
 });
 
 test('accepts the maximum `indent` width', () => {

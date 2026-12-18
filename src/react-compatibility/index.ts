@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { isValidElement } from 'react';
 import { renderToString } from 'react-dom/server';
+import decodeReactEscapes from '../decode-react-escapes/index.ts';
 
 const REACT_TYPE_ACTIVITY = Symbol.for('react.activity');
 const REACT_TYPE_CONTEXT = Symbol.for('react.context');
@@ -23,15 +24,6 @@ const MARKER_REACT_COMMENT = /<!--(?: |\/?[$&])-->/gu;
 const MARKER_SUSPENSE_FALLBACK = /<!--\$(?!-->)/u;
 const MARKER_SUSPENSE_FALLBACK_ERROR =
 	/<!--\$!--><template[^>]* data-msg="(Switched to client rendering because the server rendering errored:[^"]*)"/gu;
-
-const HTML_ESCAPES = /&(?:#x27|amp|gt|lt|quot);/gu;
-const HTML_UNESCAPED_CHARACTERS: Readonly<Record<string, string>> = {
-	'&#x27;': "'",
-	'&amp;': '&',
-	'&gt;': '>',
-	'&lt;': '<',
-	'&quot;': '"',
-};
 
 type ElementProps = {
 	readonly children?: unknown;
@@ -157,11 +149,7 @@ export function renderStaticMarkup(value: ReactNode): string {
 function createSuspenseFallbackMessage(html: string): string {
 	const errors = Array.from(
 		html.matchAll(MARKER_SUSPENSE_FALLBACK_ERROR),
-		([, error = '']) =>
-			error.replaceAll(HTML_ESCAPES, (escape) => {
-				/* v8 ignore next -- @preserve */
-				return HTML_UNESCAPED_CHARACTERS[escape] ?? escape;
-			})
+		([, error = '']) => decodeReactEscapes(error).decoded
 	);
 
 	if (errors.length === 0) {

@@ -9,6 +9,8 @@
 
 - **Disclosure:** The repository is public and open source.
 - **Accepted limitations:** Record an accepted exception to a guarantee in [Accepted Limitations](.agents/PROJECT.md#accepted-limitations). Describe the input conditions and their full observable effect. One entry can cover a class, with links to details documented elsewhere. For a discrepancy already covered by an excluded class, add an entry only when its example helps decide similar cases.
+- **Current behavior:** Describe what the serializer does in documentation, comments, and test titles. Include dependency versions only when they identify a compatibility requirement or the versions on which a specific result was observed.
+- **Regression tests:** Choose inputs that distinguish the behavior under test from the fallback. For example, when testing that the serializer preserves an inline style, use a value the formatter would otherwise change or reject.
 
 ## Review Snapshot Serialization
 
