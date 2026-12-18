@@ -11,10 +11,10 @@ import {
 
 export default {
 	serialize(
-		value,
+		value: unknown,
 		config?: { readonly indent?: string; readonly min?: boolean },
 		indentation = ''
-	) {
+	): string {
 		let minified: string;
 
 		try {
@@ -49,7 +49,7 @@ export default {
 			(lineBreak) => lineBreak + indentation
 		);
 	},
-	test(value) {
-		return isValidElement(value as unknown);
+	test(value: unknown): boolean {
+		return isValidElement(value);
 	},
 } as const satisfies SnapshotSerializer;

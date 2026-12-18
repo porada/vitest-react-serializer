@@ -18,11 +18,11 @@ beforeAll(() => {
 test('exposes correct public API', () => {
 	expectTypeOf(serializer).toEqualTypeOf<{
 		readonly serialize: (
-			value: any,
+			value: unknown,
 			config?: { readonly indent?: string; readonly min?: boolean },
 			indentation?: string
 		) => string;
-		readonly test: (value: any) => boolean;
+		readonly test: (value: unknown) => boolean;
 	}>();
 
 	expect({ ...exports }).toMatchInlineSnapshot(`
