@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { createElement, Suspense, use } from 'react';
+import { createElement, lazy, Suspense, use } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
-import { assert, beforeAll, expect, expectTypeOf, test } from 'vitest';
+import { assert, beforeAll, expect, expectTypeOf, test, vi } from 'vitest';
 import serializer, * as exports from './index.ts';
 
 const TEST_JSX = (
@@ -76,6 +76,19 @@ test('rejects async components', () => {
 	expect(() => serializer.serialize(<AsyncComponent />)).toThrow(TypeError);
 });
 
+test('rejects lazy components even after they load', async () => {
+	const component = Promise.resolve({ default: () => <strong>foo</strong> });
+	const load = vi.fn<() => typeof component>().mockReturnValue(component);
+	const LazyComponent = lazy(load);
+	const element = <LazyComponent />;
+
+	renderToStaticMarkup(<Suspense>{element}</Suspense>);
+	await component;
+
+	expect(renderToString(element)).toBe('<strong>foo</strong>');
+	expect(() => serializer.serialize(element)).toThrow(TypeError);
+});
+
 test('rejects components that suspend', () => {
 	const SuspendsAtRuntime = () => use(Promise.resolve(<strong>foo</strong>));
 
@@ -111,11 +124,30 @@ test('rejects resolved promises passed as children', async () => {
 	renderToStaticMarkup(<Suspense>{promisedChild}</Suspense>);
 	await promisedChild;
 
+	const element = <div>{promisedChild}</div>;
+
+	expect(renderToString(element)).toBe('<div><strong>foo</strong></div>');
 	expect(() =>
-		serializer.serialize(<div>{promisedChild}</div>)
+		serializer.serialize(element)
 	).toThrowErrorMatchingInlineSnapshot(
 		`[TypeError: [vitest-react-serializer] Failed to render component. Promise children can’t be serialized because synchronous access to their values isn’t guaranteed]`
 	);
+});
+
+test('rejects a promise child before rendering an earlier sibling that would throw', () => {
+	const ThrowsAtRuntime = () => {
+		throw new Error('Expected component error');
+	};
+
+	const element = (
+		<div>
+			<ThrowsAtRuntime />
+			{Promise.resolve('foo')}
+		</div>
+	);
+
+	expect(() => renderToString(element)).toThrow('Expected component error');
+	expect(() => serializer.serialize(element)).toThrow('Promise children');
 });
 
 test('renders children from single-use iterables', () => {

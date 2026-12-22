@@ -20,9 +20,9 @@ The serializer protects React’s character references while formatting double-q
 
 ### Errors in Snapshot Assertions
 
-In Vitest 5.1.2, `@vitest/pretty-format` catches errors at each plugin call. It reads the thrown value’s `message` to create a `PrettyFormatPluginError` without a `cause`. The wrapper preserves the message of an `Error` and has an empty message for a thrown string.
+In Vitest 5.1.2, `@vitest/pretty-format` reads the thrown value’s `message` at each plugin boundary and throws a `PrettyFormatPluginError` without a `cause`. An `Error` keeps its message. A thrown string yields an empty message.
 
-Reading `message` on `null` or `undefined` throws a `TypeError` before the wrapper can be created. If a component throws either value outside `Suspense`, `expect(element).toMatchSnapshot()` throws that `TypeError`. With `expect.arrayContaining([element])` as the snapshot value, Vitest catches the `TypeError` at the enclosing plugin call and throws a `PrettyFormatPluginError` with the same message.
+Reading `message` on `null` or `undefined` throws a `TypeError`. When a component throws either value outside `Suspense`, a top-level snapshot assertion reports that `TypeError`. An enclosing plugin, as in `expect.arrayContaining([element])`, wraps it in a `PrettyFormatPluginError` with the same message.
 
 ### Indent Width and Line Endings
 
@@ -48,17 +48,17 @@ In a `class` value, tab, line feed, form feed, carriage return, and space separa
 
 ### Synchronous Rendering and Suspension Detection
 
-Before React renders, the [serializer](../src/react-compatibility/index.ts) inspects arrays and follows `props.children` according to the element’s outer type. It throws a `TypeError` if it finds an async or lazy component element or a thenable child, even if the lazy component has loaded or the thenable has settled. It also rejects these values where React would stringify or skip them, as in `<title>` or `<style>`. The `TypeError` takes precedence over an error another component would throw during rendering, even if that component comes first in the tree.
+Before rendering, the [serializer](../src/react-compatibility/index.ts) checks arrays and follows `props.children` based on the outer element type. It skips the children of a hidden `Activity`. If it finds an async or lazy component element or a thenable child, it throws a `TypeError` even if the component has loaded or the thenable has settled. This includes children React would stringify or skip in elements such as `<title>` or `<style>`. The check takes precedence over render errors anywhere in the tree.
 
-The serializer leaves custom component rendering, context reads, and non-array iteration to React. For example, it checks the children of a plain `<div>` or a context provider, but for `memo('div')` or a memoized provider it checks the wrapped type and leaves the children to React. An already fulfilled thenable or a loaded lazy element can render on those paths. A resolved lazy object passed directly as a child can also render synchronously.
+React handles custom component output, context reads, and non-array iterables. A fulfilled thenable or loaded lazy component can render on those paths. For example, the serializer checks the children of a plain `<div>` or context provider directly. With `memo`, it checks the wrapped component type but leaves the children to React. A resolved lazy object passed directly as a child can also render.
 
-Inspection can run user code before React renders. The serializer reads array children through their iterator. A custom iterator can change an indexed child or yield a value React would never read. A `then` getter can also change the value React later sees or throw during inspection. The check for async functions observes `Symbol.toStringTag`. A tag of `"AsyncFunction"` can cause a synchronous function to be rejected.
+Inspection can run user code. Array iterators and `then` getters can throw, change the input, or expose children React would skip. A synchronous function whose `Symbol.toStringTag` is `"AsyncFunction"` can fail the async check.
 
-Outside `Suspense`, the serializer classifies an application error as suspension if `error instanceof Error` holds in its realm and the message exactly matches the [React suspension diagnostic](../src/react-compatibility/index.ts#L13). It throws a `TypeError` with the original error as its `cause`. A partial message match leaves the original error intact. A proxy trap or a getter on the thrown value can itself throw during classification.
+Outside `Suspense`, the serializer treats an error as suspension when it passes `instanceof Error` in the serializer’s realm and its message exactly matches React’s diagnostic in [`REACT_SUSPENSION_MESSAGE`](../src/react-compatibility/index.ts). It throws a `TypeError` with the original error as its `cause`. Partial matches pass through unchanged. Getters or proxy traps can throw during classification.
 
-The Node and browser builds of React DOM [covered by the review](../AGENTS.md#guarantees) use different strings as the abort reason for `renderToString`. If a component outside `Suspense` throws a primitive string that exactly matches the abort reason for the build in use, React discards the string and throws an `Error` with the suspension diagnostic. At every indentation setting, `serialize` then throws a `TypeError` for suspension with React’s `Error` as its `cause`.
+If a component outside `Suspense` throws a string that exactly matches React’s internal abort reason, React replaces it with the suspension error. The reason differs between the [Node and browser builds](../AGENTS.md#guarantees). At every indent width, the resulting `TypeError` has React’s error as its `cause` and the original string is lost.
 
-The serializer checks for fallback markers and removes React comment markers from the rendered HTML before formatting. Literal `<!-- -->`, `<!--$-->`, `<!--&-->`, `<!--/$-->`, and `<!--/&-->` sequences are removed wherever they occur, including in raw markup, scripts, or styles. A literal `<!--$` without an immediately following `-->` can therefore trigger a fallback error even on a synchronous render.
+Before formatting, the serializer scans all rendered HTML for React markers, including raw markup, scripts, and styles. It removes literal `<!-- -->`, `<!--$-->`, `<!--&-->`, `<!--/$-->`, and `<!--/&-->` sequences. A literal `<!--$` without an immediate `-->` can trigger a fallback error on a synchronous render.
 
 ## Formatter Loading
 
