@@ -8,11 +8,12 @@ const ASCII_WHITESPACE = new Set(['\t', '\n', '\f', '\r', ' ']);
 const EDGE_WHITESPACE =
 	/^[\t\n\f\r ]*[^\P{White_Space}\t\n\f\r ]|[^\P{White_Space}\t\n\f\r ][\t\n\f\r ]*$/u;
 
-// Skip comments, CDATA sections and doctypes when scanning for start tags
-// and text the formatter could mistake for a template tag. After `<`,
-// replacing `{@` with a word would create a start tag.
+// Skip comments, CDATA sections, and doctypes when looking for start tags and
+// text that resembles a template tag. Replacing `{@` immediately after `<` with
+// a word would create a start tag. Match unquoted text in runs so long
+// attribute values don’t exhaust the regex engine’s stack.
 const MARKUP =
-	/(?<!<)\{@|<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<!doctype[^<>][^>]*>|<([a-z][^\t\n\f\r /<>]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>/giu;
+	/(?<!<)\{@|<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<!doctype[^<>][^>]*>|<([a-z][^\t\n\f\r /<>]*)([^"'>]*(?:(?:"[^"]*"|'[^']*')[^"'>]*)*)>/giu;
 
 // Skip the contents of these elements when scanning for attributes.
 const RAW_TEXT_ELEMENT = /^(?:script|style|textarea)$/iu;
@@ -27,13 +28,10 @@ const STYLE_SPACE_REMOVABLE_AFTER = new Set(['!', '(', ',', ':', ';', '[']);
 // Removing ASCII whitespace before these delimiters keeps tokens separate.
 const STYLE_SPACE_REMOVABLE_BEFORE = new Set([')', ',', ':', ';', ']']);
 
-const STYLE_STRING_START = /^(?:&quot;|&#x27;|')/u;
-
-// Skip over CSS comments and backslash escapes so quotes inside them cannot
-// open a string. A backslash consumes the next character or reference. Match
-// quoted strings and standalone character references separately.
+// Quotes in CSS comments and escapes don’t start strings. Each backslash
+// escapes one character or character reference.
 const STYLE_TOKEN =
-	/\/\*[\s\S]*?(?:\*\/|$)|&quot;(?:\\[\s\S]|(?!&quot;)[^\\])*&quot;|(?:&#x27;|')(?:\\[\s\S]|(?!&#x27;|')[^\\])*(?:&#x27;|')|\\(?:&(?:#x27|amp|gt|lt|quot);|[\s\S])|&(?:amp|gt|lt);/gu;
+	/\/\*[\s\S]*?(?:\*\/|$)|(&quot;|&#x27;|')|\\(?:&(?:#x27|amp|gt|lt|quot);|[\s\S])|&(?:amp|gt|lt);/gu;
 
 // Match `STYLE_TOKEN` at the current index without scanning ahead.
 const STYLE_TOKEN_AT = new RegExp(STYLE_TOKEN.source, 'uy');
@@ -210,7 +208,34 @@ function readStyleAttributes(markup: string) {
 }
 
 /**
- * Returns the full `STYLE_TOKEN` match at `index` or one UTF-16 code unit.
+ * Returns the matched token or, for an opening quote, the entire CSS string.
+ * Returns `undefined` for an unterminated string. Scanning iteratively avoids
+ * exhausting the regex engine’s stack on long strings.
+ */
+function readStyleToken(value: string, match: RegExpExecArray) {
+	const [token, quote] = match;
+
+	if (!quote) {
+		return token;
+	}
+
+	const pattern =
+		quote === '&quot;' ? /\\[\s\S]|&quot;/gu : /\\[\s\S]|&#x27;|'/gu;
+
+	pattern.lastIndex = match.index + quote.length;
+
+	for (let next = pattern.exec(value); next; next = pattern.exec(value)) {
+		if (!next[0].startsWith('\\')) {
+			return value.slice(match.index, pattern.lastIndex);
+		}
+	}
+
+	return undefined;
+}
+
+/**
+ * Reads a CSS string, comment, escape, or character reference at `index`.
+ * Otherwise, returns one UTF-16 code unit.
  */
 function readStyleUnit(value: string, index: number) {
 	const character = value.charAt(index);
@@ -220,7 +245,8 @@ function readStyleUnit(value: string, index: number) {
 	}
 
 	STYLE_TOKEN_AT.lastIndex = index;
-	return STYLE_TOKEN_AT.exec(value)?.[0] ?? character;
+	const match = STYLE_TOKEN_AT.exec(value);
+	return (match && readStyleToken(value, match)) ?? character;
 }
 
 /**
@@ -269,20 +295,38 @@ function protectAttributes(html: string, keptStyles?: ReadonlySet<number>) {
 		return `${prefix}${index}${padding}${prefix}`;
 	};
 
-	const protectStyleToken = (token: string) => {
-		// Leave CSS comments intact. A backslash and the character it escapes
-		// can pass through together unless the escape contains an ampersand.
-		if (
-			token.startsWith('/*') ||
-			(token.startsWith('\\') && !token.includes('&'))
+	const protectStyleTokens = (value: string) => {
+		const pattern = new RegExp(STYLE_TOKEN);
+		let result = '';
+		let start = 0;
+
+		for (
+			let match = pattern.exec(value);
+			match;
+			match = pattern.exec(value)
 		) {
-			return token;
+			const token = readStyleToken(value, match);
+
+			// Leave unmatched quotes and comments intact. Protect backslash
+			// escapes only when they contain a character reference.
+			if (
+				!token ||
+				token.startsWith('/*') ||
+				(token.startsWith('\\') && !token.includes('&'))
+			) {
+				continue;
+			}
+
+			result += value.slice(start, match.index);
+			// Use single quotes inside the double-quoted HTML attribute.
+			result += match[1]
+				? `'${createPlaceholder(token, token.length - 2)}'`
+				: createPlaceholder(token, token.length);
+			start = match.index + token.length;
+			pattern.lastIndex = start;
 		}
 
-		// Use single quotes inside the double-quoted HTML attribute.
-		return STYLE_STRING_START.test(token)
-			? `'${createPlaceholder(token, token.length - 2)}'`
-			: createPlaceholder(token, token.length);
+		return result + value.slice(start);
 	};
 
 	// A temporary name prevents attribute-specific formatting.
@@ -323,7 +367,7 @@ function protectAttributes(html: string, keptStyles?: ReadonlySet<number>) {
 				return renameAttribute(name, separator, value);
 			}
 
-			return `${name}${separator}"${text.replaceAll(STYLE_TOKEN, protectStyleToken)}"`;
+			return `${name}${separator}"${protectStyleTokens(text)}"`;
 		}
 
 		// The formatter treats names starting with `on` as event handlers,
@@ -456,7 +500,6 @@ function formatStyles(html: string, indentWidth: number) {
 		const keptCount = keptStyles.size;
 
 		for (const [index, style] of styles.entries()) {
-			/* v8 ignore next -- @preserve */
 			const formattedStyle =
 				formattedStyles.length === styles.length
 					? formattedStyles[index]

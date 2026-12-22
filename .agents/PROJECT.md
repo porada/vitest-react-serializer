@@ -62,7 +62,7 @@ In `class` values, tabs, line feeds, form feeds, carriage returns, and spaces se
 
 In double-quoted `style` values, the serializer protects React’s `&amp;`, `&lt;`, `&gt;`, `&quot;`, and `&#x27;` references. It leaves the entire value intact if it finds another ampersand, even in `&#34;`. In single-quoted or unquoted values, any ampersand triggers this safeguard.
 
-After restoring placeholders, the serializer checks each inline style against [the layout rules](../AGENTS.md#guarantees). If the parser rejects a value or formatting would change more than layout and one optional trailing semicolon, the serializer keeps that value intact and formats the rest of the document. For example, a change from `1PX` to `1px` prevents formatting that attribute. In both inline styles and `<style>` blocks, formatting preserves hex color case but can change spacing between tokens in custom properties.
+After restoring placeholders, the serializer checks each inline style against [the layout rules](../AGENTS.md#guarantees). If the parser rejects a value or formatting would change more than layout and one optional trailing semicolon, the serializer keeps that value intact. For example, a change from `1PX` to `1px` prevents formatting that attribute. If the number of style attributes changes during formatting, the serializer can’t match them by position and keeps all their original values. In both inline styles and `<style>` blocks, formatting preserves hex color case but can change spacing between tokens in custom properties.
 
 ## Formatter Loading
 

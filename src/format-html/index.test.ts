@@ -159,6 +159,73 @@ test('preserves unterminated CSS strings and formats valid inline styles', () =>
 	`);
 });
 
+test(
+	'formats long URLs and escaped strings without exhausting the stack',
+	{ timeout: 20_000 },
+	() => {
+		const path = 'a'.repeat(9_000_000);
+		const doubleQuoted = `&quot;${path}&quot;`;
+		const singleQuoted = `&#x27;${path}&#x27;`;
+		const escaped = `&quot;${'\\a'.repeat(3_500_000)}&quot;`;
+
+		expect(formatHTML(`<i style=background-image:url(${path})></i>`)).toBe(
+			`<i\n  style="background-image: url(${path})"\n></i>`
+		);
+		expect(
+			formatHTML(`<i style="background-image:url(${doubleQuoted})"></i>`)
+		).toBe(`<i\n  style="background-image: url(${doubleQuoted})"\n></i>`);
+		expect(
+			formatHTML(`<i style="background-image:url(${singleQuoted})"></i>`)
+		).toBe(`<i\n  style="background-image: url(${singleQuoted})"\n></i>`);
+		expect(formatHTML(`<i style="content:${escaped}"></i>`)).toBe(
+			`<i\n  style="content: ${escaped}"\n></i>`
+		);
+	}
+);
+
+test('measures a quoted style string at its original width', () => {
+	const url = `&quot;${'a'.repeat(28)}&quot;`;
+
+	expect(formatHTML(`<i style="background-image:url(${url})"></i>`)).toBe(
+		`<i style="background-image: url(${url})"></i>`
+	);
+});
+
+test('formats and protects uppercase `STYLE` attributes', () => {
+	const invalid = '<p STYLE="--foo:)"></p>';
+
+	expect(formatHTML(invalid)).toBe(invalid);
+	expect(formatHTML('<p STYLE="--foo:bar"></p>')).toBe(
+		'<p STYLE="--foo: bar"></p>'
+	);
+});
+
+test('keeps quotes inside CSS strings and comments when comparing style tokens', () => {
+	expect(
+		formatHTML(String.raw`<p style="--foo:&quot;foo\&quot;,bar&quot;"></p>`)
+	).toBe(String.raw`<p style="--foo: &quot;foo\&quot;,bar&quot;"></p>`);
+	expect(
+		formatHTML(String.raw`<p style="--foo:&#x27;foo\&#x27;,bar&#x27;"></p>`)
+	).toBe(String.raw`<p style="--foo: &#x27;foo\&#x27;,bar&#x27;"></p>`);
+	expect(
+		formatHTML(`<p style="--foo:&quot;foo'bar&quot;,'foo&quot;bar'"></p>`)
+	).toBe(`<p style="--foo: &quot;foo'bar&quot;, 'foo&quot;bar'"></p>`);
+	expect(
+		formatHTML(`<p style="--foo:'foo&quot;bar',&quot;foo'bar&quot;"></p>`)
+	).toBe(`<p style="--foo: 'foo&quot;bar', &quot;foo'bar&quot;"></p>`);
+	expect(
+		formatHTML(`<p style="--foo:/*&quot;*/url(foo)'foo&quot;bar'"></p>`)
+	).toBe(`<p style="--foo: /*&quot;*/ url(foo)'foo&quot;bar'"></p>`);
+});
+
+test('preserves all styles when formatting changes the attribute count', () => {
+	const raw = String.raw`<p style='content:"a\"b"'></p>`;
+	const sibling = '<b style="color:red;margin:0"></b>';
+
+	expect(formatHTML(sibling + raw)).toBe(sibling + raw);
+	expect(formatHTML(sibling)).toBe('<b style="color: red; margin: 0"></b>');
+});
+
 test('ignores quotes in comments in inline styles', () => {
 	expect(
 		formatHTML(
@@ -172,6 +239,9 @@ test('ignores quotes in comments in inline styles', () => {
 });
 
 test('keeps an inline style as written if an ampersand isn’t protected', () => {
+	const bare = '<p style="--foo:&"></p>';
+
+	expect(formatHTML(bare)).toBe(bare);
 	expect(
 		formatHTML(
 			'<div><p style="--foo:&#34;"></p><p style="--foo:bar\\&#34;baz"></p><p style="color:red;/*&#42;&#47;color:blue;/**/"></p><p style="content:&quot;foo&#34;bar&quot;"></p><p style="content:&quot;foo&quot;"></p></div>'
