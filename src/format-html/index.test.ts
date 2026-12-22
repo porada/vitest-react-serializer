@@ -38,6 +38,10 @@ test('rejects malformed markup', () => {
 	);
 });
 
+test('rejects an unclosed `<pre>` element', () => {
+	expect(() => formatHTML('<pre>foo')).toThrow(SyntaxError);
+});
+
 test('rejects unclosed raw text elements', () => {
 	expect(() => formatHTML('<script>foo(')).toThrow(SyntaxError);
 });
@@ -181,6 +185,80 @@ test('keeps an inline style as written if an ampersand isn’t protected', () =>
 		  <p style="content: &quot;foo&quot;"></p>
 		</div>"
 	`);
+});
+
+test('restores CSS references next to text that resembles a placeholder', () => {
+	expect(
+		formatHTML('<p style="background-image:url(foo?bar=1&amp;attr=2)"></p>')
+	).toBe('<p style="background-image: url(foo?bar=1&amp;attr=2)"></p>');
+});
+
+test('preserves a literal template opener after a less-than sign', () => {
+	const html = '<div><{@foo}></div>';
+
+	expect(formatHTML(html)).toBe(html);
+});
+
+test('locates styles after preformatted markup', () => {
+	const suffix = '<p style="width:1PX"></p>';
+	const uppercase = '<PRE><!-- foo --!></PRE>';
+	const child = '<pre><prefoo/></pre>';
+
+	expect(formatHTML(uppercase + suffix)).toBe(
+		`<pre><!-- foo --!></pre>${suffix}`
+	);
+	expect(formatHTML(child + suffix)).toBe(child + suffix);
+	expect(formatHTML(`<pre/>${suffix}`)).toBe(`<pre />${suffix}`);
+});
+
+test('protects styles and text after unexpected markup in `<pre>`', () => {
+	const suffix = '</pre><p style="width:1PX">{@foo a;}</p>';
+	const nested = `<pre><pre></pre><!--${suffix}`;
+	const empty = `<pre><!-->${suffix}`;
+	const dash = `<pre><!--->${suffix}`;
+	const bang = `<pre><!-- foo --!>${suffix}`;
+	const doubleBang = `<pre><!-- --!!>${suffix}`;
+	const cdata = `<pre><![CDATA[foo>${suffix}`;
+	const instruction = `<pre><?foo <textarea>${suffix}`;
+
+	expect(formatHTML(nested)).toBe(nested);
+	expect(formatHTML(empty)).toBe(empty);
+	expect(formatHTML(dash)).toBe(dash);
+	expect(formatHTML(bang)).toBe(bang);
+	expect(formatHTML(doubleBang)).toBe(doubleBang);
+	expect(formatHTML(cdata)).toBe(cdata);
+	expect(formatHTML(instruction)).toBe(instruction);
+});
+
+test('protects styles after a malformed `<pre>` tag', () => {
+	const html = '<pre<b><?foo <textarea></pre><p style="width:1PX"></p>';
+
+	expect(formatHTML(html)).toBe(
+		'<pre <b><?foo <textarea></pre><p style="width:1PX"></p>'
+	);
+});
+
+test('ignores tag-like text when locating styles', () => {
+	const suffix = '<p style="width:1PX"></p>"<br>';
+	const expected = '<p style="width:1PX"></p>"<br />';
+	const doctype = '<!DOCTYPE html SYSTEM "<textarea>">';
+	const joinedDoctype = '<!doctypehtml "<textarea>">';
+	const openQuote = '<!-- <b title=" -->';
+	const earlyClose = '<!--><textarea> -->';
+	const script = "<script>const foo = '<b title=\"';</script>";
+	const unquotedSource =
+		"<script src=/foo/>const foo = '<b title=\"';</script>";
+	const style = `<style>p::before{content:'<b title="'}</style>`;
+	const textarea = '<textarea><b title="</textarea>';
+
+	expect(formatHTML(doctype + suffix)).toContain(expected);
+	expect(formatHTML(joinedDoctype + suffix)).toContain(expected);
+	expect(formatHTML(openQuote + suffix)).toContain(expected);
+	expect(formatHTML(earlyClose + suffix)).toContain(expected);
+	expect(formatHTML(script + suffix)).toContain(expected);
+	expect(formatHTML(unquotedSource + suffix)).toContain(expected);
+	expect(formatHTML(style + suffix)).toContain(expected);
+	expect(formatHTML(textarea + suffix)).toContain(expected);
 });
 
 test('preserves text resembling a `style` attribute in a script string', () => {

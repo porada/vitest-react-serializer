@@ -363,6 +363,26 @@ test('renders React elements as HTML in file snapshots', async () => {
 	);
 });
 
+test('preserves text that resembles a template tag', () => {
+	expect(<p>{'{@'}</p>).toMatchInlineSnapshot(`<p>{@</p>`);
+	expect(<code>{'{@link "foo"} vrsat'}</code>).toMatchInlineSnapshot(
+		`<code>{@link &quot;foo&quot;} vrsat</code>`
+	);
+	expect(<p>{'{@foo a;}'}</p>).toMatchInlineSnapshot(`<p>{@foo a;}</p>`);
+});
+
+test('preserves empty file types and Unicode whitespace in token lists', () => {
+	expect(<a rel={' \u00A0foo'} />).toMatchInlineSnapshot(
+		`<a rel=" \u00A0foo"></a>`
+	);
+	expect(<input accept=".png,,.jpg," />).toMatchInlineSnapshot(
+		`<input accept=".png,,.jpg," />`
+	);
+	expect(<input accept={'.png\u00A0,\u2003.jpg'} />).toMatchInlineSnapshot(
+		`<input accept=".png\u00A0,\u2003.jpg" />`
+	);
+});
+
 test('preserves Unicode whitespace at the ends of class lists', () => {
 	const element = (
 		<>

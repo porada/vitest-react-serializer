@@ -4,14 +4,15 @@ const { format } = await loadFormatter();
 
 const ASCII_WHITESPACE = new Set(['\t', '\n', '\f', '\r', ' ']);
 
-// Ignore HTML separators at either end of the class list when checking for
-// other Unicode whitespace.
-const CLASS_EDGE_WHITESPACE =
+// Trimming non-ASCII whitespace can change the first or last token in a list.
+const EDGE_WHITESPACE =
 	/^[\t\n\f\r ]*[^\P{White_Space}\t\n\f\r ]|[^\P{White_Space}\t\n\f\r ][\t\n\f\r ]*$/u;
 
-// Skip whole comments and CDATA sections when scanning for start tags.
-const MARKUP_START_TAG =
-	/<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<([a-z][^\t\n\f\r />]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>/giu;
+// Skip comments, CDATA sections and doctypes when scanning for start tags
+// and text the formatter could mistake for a template tag. After `<`,
+// replacing `{@` with a word would create a start tag.
+const MARKUP =
+	/(?<!<)\{@|<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<!doctype[^<>][^>]*>|<([a-z][^\t\n\f\r /<>]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>/giu;
 
 // Skip the contents of these elements when scanning for attributes.
 const RAW_TEXT_ELEMENT = /^(?:script|style|textarea)$/iu;
@@ -123,10 +124,11 @@ function endsStyle(rest: string) {
 }
 
 /**
- * Yields start tag attributes and their offsets in the original markup.
+ * Yields start tag attributes and template openers with their offsets in the
+ * original markup.
  */
-function* readAttributes(markup: string) {
-	const pattern = new RegExp(MARKUP_START_TAG);
+function* readMarkup(markup: string) {
+	const pattern = new RegExp(MARKUP);
 
 	for (
 		let match = pattern.exec(markup);
@@ -135,8 +137,11 @@ function* readAttributes(markup: string) {
 	) {
 		const [, name, attributes] = match;
 
-		// Comments and CDATA sections have no attributes.
 		if (name === undefined || attributes === undefined) {
+			if (match[0] === '{@') {
+				yield { index: match.index, text: match[0] };
+			}
+
 			continue;
 		}
 
@@ -158,9 +163,30 @@ function* readAttributes(markup: string) {
 		// A slash at the end of an unquoted value belongs to that value.
 		const selfClosing = attributes.endsWith('/') && end < attributes.length;
 
-		// Skip to the end tag of a raw text element unless its start tag closes
-		// itself, which the formatter reads as an empty element.
-		if (RAW_TEXT_ELEMENT.test(name) && !selfClosing) {
+		// The formatter treats self-closing tags as empty, so the text that
+		// follows them is outside the element.
+		if (selfClosing) {
+			continue;
+		}
+
+		if (name.toLowerCase() === 'pre') {
+			// The formatter counts nested `<pre>` tags even inside comments.
+			const tags = /<(\/?)pre(?=[\t\n\f\r />])/giu;
+			tags.lastIndex = pattern.lastIndex;
+			let depth = 1;
+
+			while (depth > 0) {
+				const tag = tags.exec(markup);
+
+				if (!tag) {
+					pattern.lastIndex = markup.length;
+					break;
+				}
+
+				depth += tag[1] ? -1 : 1;
+				pattern.lastIndex = tags.lastIndex;
+			}
+		} else if (RAW_TEXT_ELEMENT.test(name)) {
 			const endTag = new RegExp(`</${name}[\\t\\n\\f\\r />]`, 'giu');
 			endTag.lastIndex = pattern.lastIndex;
 			pattern.lastIndex = endTag.exec(markup)?.index ?? markup.length;
@@ -174,8 +200,8 @@ function* readAttributes(markup: string) {
 function readStyleAttributes(markup: string) {
 	const styles: string[] = [];
 
-	for (const { name, value = '' } of readAttributes(markup)) {
-		if (name.toLowerCase() === 'style') {
+	for (const { name, value = '' } of readMarkup(markup)) {
+		if (name?.toLowerCase() === 'style') {
 			styles.push(unquote(value));
 		}
 	}
@@ -218,7 +244,7 @@ function unquote(value: string) {
 }
 
 /**
- * Protects attributes the formatter could misread and saves the original
+ * Protects text and attributes the formatter could misread. Saves the original
  * `style` values for comparison and retries.
  */
 function protectAttributes(html: string, keptStyles?: ReadonlySet<number>) {
@@ -300,43 +326,52 @@ function protectAttributes(html: string, keptStyles?: ReadonlySet<number>) {
 			return `${name}${separator}"${text.replaceAll(STYLE_TOKEN, protectStyleToken)}"`;
 		}
 
-		// The formatter trims Unicode whitespace at both ends of a class list.
-		// Temporarily rename the attribute when that would change a class name.
-		if (attribute === 'class') {
-			return CLASS_EDGE_WHITESPACE.test(unquote(value))
-				? renameAttribute(name, separator, value)
-				: match;
+		// The formatter treats names starting with `on` as event handlers,
+		// trims token lists, and discards empty file types.
+		const text = unquote(value);
+
+		if (
+			name.startsWith('on') ||
+			EDGE_WHITESPACE.test(text) ||
+			(attribute === 'accept' &&
+				text
+					.split(',')
+					.some((type) => !type.trim() || EDGE_WHITESPACE.test(type)))
+		) {
+			return renameAttribute(name, separator, value);
 		}
 
-		if (!name.startsWith('on')) {
-			return match;
-		}
-
-		// A temporary name without the `on` prefix skips JavaScript formatting.
-		return renameAttribute(name, separator, value);
+		return match;
 	};
+
+	const opener = `${prefix}at`;
 
 	const restore = (formatted: string) => {
 		if (tokens.length === 0) {
-			return formatted;
+			return formatted.replaceAll(opener, '{@');
 		}
 
 		const pattern = new RegExp(
 			`(['"]?)${prefix}(\\d+)_*${prefix}\\1`,
 			'gu'
 		);
-		return formatted.replaceAll(pattern, (match, _quote, index: string) => {
-			/* v8 ignore next -- @preserve */
-			return tokens[Number(index)] ?? match;
-		});
+		return formatted
+			.replaceAll(pattern, (match, _quote, index: string) => {
+				/* v8 ignore next -- @preserve */
+				return tokens[Number(index)] ?? match;
+			})
+			.replaceAll(opener, '{@');
 	};
 
 	let result = '';
 	let cursor = 0;
 
-	for (const attribute of readAttributes(html)) {
+	for (const attribute of readMarkup(html)) {
 		const { index, name, separator, text, value } = attribute;
-		const replacement = protectAttribute(text, name, separator, value);
+		const replacement =
+			name === undefined
+				? opener
+				: protectAttribute(text, name, separator, value);
 
 		if (replacement !== text) {
 			result += html.slice(cursor, index) + replacement;
