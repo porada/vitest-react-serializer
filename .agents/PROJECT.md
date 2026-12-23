@@ -6,11 +6,11 @@ See [`AGENTS.md`](../AGENTS.md) for project instructions.
 
 ### Embedded Content and Raw Markup
 
-The [HTML formatter](../src/format-html/index.ts) parses markup from `dangerouslySetInnerHTML` as HTML. It can rewrite `<br>` inside a `<title>` as `<br />`. React escapes that text when supplied as a JSX child. Omitted end tags and unquoted attribute values ending in a multibyte UTF-8 character can cause a `SyntaxError`. Invalid unquoted values, such as `style=--foo:a=b`, can be rejected or split into separate attributes. [Vitest wraps formatter errors](#errors-in-snapshot-assertions).
+The [HTML formatter](../src/format-html/index.ts) parses markup from `dangerouslySetInnerHTML` as HTML. It can rewrite `<br>` inside a `<title>` as `<br />`. React escapes that text when supplied as a JSX child. Omitted end tags and unquoted attribute values ending in a multi-byte UTF-8 character can cause a `SyntaxError`. Invalid unquoted values, such as `style=--foo:a=b`, can be rejected or split into separate attributes. [Vitest wraps formatter errors](#errors-in-snapshot-assertions).
 
 Inside a raw `<pre>` element, the formatter counts literal `<pre>` and `</pre>` tags even in quoted attribute values. A value such as `style="content:'<pre>'"` can cause a `SyntaxError`. React escapes `<` in JSX prop values.
 
-A malformed comment such as `<?a <script>` can make the formatter read subsequent markup as embedded code. A quoted attribute containing `</pre><script>` inside a raw `<pre>` element can have the same effect. The formatter can reject that markup or rewrite it as JavaScript or CSS, including valid `style` attributes.
+A malformed comment such as `<?a <script>` can make the formatter read subsequent markup as embedded code. The same can happen with `</pre><script>` in a quoted attribute inside a raw `<pre>` element, or with literal `<script>` or `<style>` text in elements such as `<title>` and `<iframe>`. The formatter can reject that markup or rewrite it as JavaScript or CSS, including valid `style` attributes.
 
 The formatter chooses how to parse embedded code independently of the browser. It can turn `a b` into two statements in a `text/jsx` script or reject CSS even in `<style type="text/plain">`. It can add a newline and indentation before `</script>` even for unparsed data, including `text/plain` and `text/javascript; charset=utf-8`. The [HTML Standard](https://html.spec.whatwg.org/multipage/scripting.html#scriptingLanguages) includes parameters when matching the script type against JavaScript MIME type names.
 
@@ -58,7 +58,7 @@ Before formatting, the serializer scans all rendered HTML for React markers, inc
 
 The serializer temporarily renames attributes starting with lowercase `on` to prevent JavaScript formatting from changing their contents or HTML escaping. This applies even to names such as `onboarding`.
 
-In `class` values, tabs, line feeds, form feeds, carriage returns, and spaces separate names. The formatter can trim or collapse these separators. For multiline layouts, it splits at line feeds and groups names from the same source line. The serializer skips attribute-specific formatting when other Unicode whitespace at either edge belongs to a token. It also preserves `accept` lists with empty entries because formatting would remove their commas.
+In `class` values, tabs, line feeds, form feeds, carriage returns, and spaces separate names. The formatter can trim or collapse these separators. For multi-line layouts, it splits at line feeds and groups names from the same source line. The serializer skips attribute-specific formatting when other Unicode whitespace at either edge belongs to a token. It also preserves `accept` lists with empty entries because formatting would remove their commas.
 
 In double-quoted `style` values, the serializer protects React’s `&amp;`, `&lt;`, `&gt;`, `&quot;`, and `&#x27;` references. It leaves the entire value intact if it finds another ampersand, even in `&#34;`. In single-quoted or unquoted values, any ampersand triggers this safeguard.
 

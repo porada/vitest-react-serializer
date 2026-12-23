@@ -308,6 +308,20 @@ test('protects styles after a malformed `<pre>` tag', () => {
 	);
 });
 
+test('preserves empty entries in `accept` lists', () => {
+	const uppercase = '<input ACCEPT=".png,,.jpg" />';
+	const spaces = '<input accept=".png, ,.jpg" />';
+
+	expect(formatHTML(uppercase)).toBe(uppercase);
+	expect(formatHTML(spaces)).toBe(spaces);
+});
+
+test('preserves inline styles after SVG CDATA sections', () => {
+	const html = '<svg><![CDATA[<textarea>]]></svg><p style="width:1PX"></p>';
+
+	expect(formatHTML(html)).toBe(html);
+});
+
 test('ignores tag-like text when locating styles', () => {
 	const suffix = '<p style="width:1PX"></p>"<br>';
 	const expected = '<p style="width:1PX"></p>"<br />';
@@ -320,6 +334,7 @@ test('ignores tag-like text when locating styles', () => {
 		"<script src=/foo/>const foo = '<b title=\"';</script>";
 	const style = `<style>p::before{content:'<b title="'}</style>`;
 	const textarea = '<textarea><b title="</textarea>';
+	const uppercase = '<TEXTAREA><b title="</TextArea>';
 
 	expect(formatHTML(doctype + suffix)).toContain(expected);
 	expect(formatHTML(joinedDoctype + suffix)).toContain(expected);
@@ -329,6 +344,7 @@ test('ignores tag-like text when locating styles', () => {
 	expect(formatHTML(unquotedSource + suffix)).toContain(expected);
 	expect(formatHTML(style + suffix)).toContain(expected);
 	expect(formatHTML(textarea + suffix)).toContain(expected);
+	expect(formatHTML(uppercase + suffix)).toContain(expected);
 });
 
 test('preserves text resembling a `style` attribute in a script string', () => {

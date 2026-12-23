@@ -62,12 +62,20 @@ test('skips children supplied to custom components', () => {
 		children: ReactElement;
 		when: boolean;
 	}) => (when ? children : null);
+	const MemoizedShow = memo(Show);
 
 	expect(() =>
 		assertSynchronousReactTree(
 			<Show when={false}>
 				<AsyncComponent />
 			</Show>
+		)
+	).not.toThrow();
+	expect(() =>
+		assertSynchronousReactTree(
+			<MemoizedShow when={false}>
+				<AsyncComponent />
+			</MemoizedShow>
 		)
 	).not.toThrow();
 });
@@ -101,7 +109,7 @@ test('checks only visible `Activity` children', () => {
 	).toThrow(TypeError);
 });
 
-test('identifies React suspension errors', () => {
+test('recognizes only `Error` instances with React’s exact suspension message', () => {
 	const SuspendsAtRuntime = () => use(Promise.resolve(<strong>foo</strong>));
 
 	let result: unknown;
@@ -115,6 +123,12 @@ test('identifies React suspension errors', () => {
 	assert.instanceOf(result, Error);
 
 	expect(isReactSuspensionError(result)).toBe(true);
+	expect(isReactSuspensionError(new Error(`Error: ${result.message}`))).toBe(
+		false
+	);
+	expect(isReactSuspensionError(new Error(`${result.message} Details`))).toBe(
+		false
+	);
 	expect(isReactSuspensionError(new Error('Expected component error'))).toBe(
 		false
 	);
