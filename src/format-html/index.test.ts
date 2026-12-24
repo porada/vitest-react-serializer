@@ -380,10 +380,10 @@ test('preserves escaped character references in inline styles', () => {
 test('preserves text that resembles inline style placeholders', () => {
 	expect(
 		formatHTML(
-			'<p>vrs0vrs</p><div style="font-family:&quot;foo&quot;"></div>'
+			'<p>vrs0vrs vrs_0vrs_</p><div style="font-family:&quot;foo&quot;"></div>'
 		)
 	).toMatchInlineSnapshot(
-		`"<p>vrs0vrs</p><div style="font-family: &quot;foo&quot;"></div>"`
+		`"<p>vrs0vrs vrs_0vrs_</p><div style="font-family: &quot;foo&quot;"></div>"`
 	);
 });
 

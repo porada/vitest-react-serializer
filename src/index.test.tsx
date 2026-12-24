@@ -181,7 +181,7 @@ test('rejects `Suspense` fallbacks inside components', () => {
 	const SuspendsAtRuntime = () => use(new Promise<string>(() => {}));
 
 	const Page = () => (
-		<Suspense fallback={<em>bar</em>}>
+		<Suspense fallback={<em>foo</em>}>
 			<SuspendsAtRuntime />
 		</Suspense>
 	);
@@ -363,6 +363,38 @@ test('renders React elements as HTML in file snapshots', async () => {
 	);
 });
 
+test('preserves attributes when leading dashes resemble front matter', () => {
+	const style: Record<string, string> = { '--foo': '$' };
+	const element = (
+		<>
+			---
+			<pre>
+				---
+				<i style={{ width: '1PX' }} />
+				<i style={style} />
+				{createElement('my-el', { onfoo: 'foo  bar' })}
+				<i className={'\u00A0foo'} />
+			</pre>
+		</>
+	);
+
+	expect(serializer.serialize(element, { min: true })).toBe(
+		renderToString(element)
+	);
+	expect(element).toMatchInlineSnapshot(
+		`---<pre>---<i style="width:1PX"></i><i style="--foo:$"></i><my-el onfoo="foo  bar"></my-el><i class="\u00A0foo"></i></pre>`
+	);
+});
+
+test('keeps words separated across a carriage return between dashes', () => {
+	expect(
+		<>
+			{'---\r---'}
+			<b />
+		</>
+	).toMatchInlineSnapshot(`--- ---<b></b>`);
+});
+
 test('preserves text that resembles a template tag', () => {
 	expect(<p>{'{@'}</p>).toMatchInlineSnapshot(`<p>{@</p>`);
 	expect(<code>{'{@link "foo"} vrsat'}</code>).toMatchInlineSnapshot(
@@ -381,9 +413,16 @@ test('preserves empty file types and Unicode whitespace in token lists', () => {
 	expect(<input accept={'.png\u00A0,\u2003.jpg'} />).toMatchInlineSnapshot(
 		`<input accept=".png\u00A0,\u2003.jpg" />`
 	);
+	expect(<input accept={'.png,\u0085.jpg'} />).toMatchInlineSnapshot(
+		`<input accept=".png,\u0085.jpg" />`
+	);
 });
 
 test('preserves Unicode whitespace at the ends of class lists', () => {
+	expect(<p className={'\u0085foo'} />).toMatchInlineSnapshot(
+		`<p class="\u0085foo"></p>`
+	);
+
 	const element = (
 		<>
 			<p className={'\u00A0foo'} />
@@ -403,6 +442,18 @@ test('preserves Unicode whitespace at the ends of class lists', () => {
 		 qux\u00A0"
 		></p><p class="foo\u00A0bar\u2003baz"></p>
 	`);
+});
+
+test('keeps CSS tokens separate after a hexadecimal escape', () => {
+	expect(<i style={{ fontFamily: '-\\41  foo' }} />).toMatchInlineSnapshot(
+		`<i style="font-family:-\\41  foo"></i>`
+	);
+	expect(<i style={{ fontFamily: '-\\4a  foo' }} />).toMatchInlineSnapshot(
+		`<i style="font-family:-\\4a  foo"></i>`
+	);
+	expect(
+		<i style={{ fontFamily: '-\\00004A  foo' }} />
+	).toMatchInlineSnapshot(`<i style="font-family:-\\00004A  foo"></i>`);
 });
 
 test('preserves quoted strings in inline styles', () => {

@@ -28,10 +28,10 @@ const STYLE_SPACE_REMOVABLE_AFTER = new Set(['!', '(', ',', ':', ';', '[']);
 // Removing ASCII whitespace before these delimiters keeps tokens separate.
 const STYLE_SPACE_REMOVABLE_BEFORE = new Set([')', ',', ':', ';', ']']);
 
-// Quotes in CSS comments and escapes don’t start strings. Each backslash
-// escapes one character or character reference.
+// Quotes in CSS comments and escapes don’t start strings. A hexadecimal escape
+// consumes up to six digits and one optional whitespace character.
 const STYLE_TOKEN =
-	/\/\*[\s\S]*?(?:\*\/|$)|(&quot;|&#x27;|')|\\(?:&(?:#x27|amp|gt|lt|quot);|[\s\S])|&(?:amp|gt|lt);/gu;
+	/\/\*[\s\S]*?(?:\*\/|$)|(&quot;|&#x27;|')|\\(?:&(?:#x27|amp|gt|lt|quot);|[\da-fA-F]{1,6}(?:\r\n|[\t\n\f\r ])?|[\s\S])|&(?:amp|gt|lt);/gu;
 
 // Match `STYLE_TOKEN` at the current index without scanning ahead.
 const STYLE_TOKEN_AT = new RegExp(STYLE_TOKEN.source, 'uy');
@@ -529,9 +529,12 @@ function formatStyles(html: string, indentWidth: number) {
  */
 export default function formatHTML(text: string, indentWidth = 2): string {
 	try {
-		// Preserve non-breaking spaces by trimming only ASCII whitespace. The
-		// lookbehind prevents repeated scans of the same whitespace run.
-		return formatStyles(text, indentWidth).replaceAll(
+		// A leading space keeps `---` from opening front matter.
+		const html = text.startsWith('---') ? ` ${text}` : text;
+
+		// Trim only ASCII whitespace to preserve non-breaking spaces.
+		// Lookbehind prevents repeated scans of the same run.
+		return formatStyles(html, indentWidth).replaceAll(
 			/^[\t\n\f\r ]+|(?<![\t\n\f\r ])[\t\n\f\r ]+$/gu,
 			''
 		);
