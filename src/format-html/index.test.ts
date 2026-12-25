@@ -159,29 +159,40 @@ test('preserves unterminated CSS strings and formats valid inline styles', () =>
 	`);
 });
 
+test('formats an unquoted style and preserves one with character references', () => {
+	expect(formatHTML('<i style=color:red></i>')).toBe(
+		'<i style="color: red"></i>'
+	);
+	expect(formatHTML('<i style=content:&quot;foo&quot;></i>')).toBe(
+		'<i style="content:&quot;foo&quot;"></i>'
+	);
+});
+
 test(
-	'formats long URLs and escaped strings without exhausting the stack',
+	'processes long styles with escaped strings without exhausting the stack',
 	{ timeout: 20_000 },
 	() => {
-		const path = 'a'.repeat(9_000_000);
-		const doubleQuoted = `&quot;${path}&quot;`;
-		const singleQuoted = `&#x27;${path}&#x27;`;
-		const escaped = `&quot;${'\\a'.repeat(3_500_000)}&quot;`;
+		// Test long runs of escapes and plain text with both quote styles.
+		const path = '\\a'.repeat(3_500_000) + 'a'.repeat(5_000_000);
+		const content = `&quot;${path}&quot;`;
+		const url = `&#x27;${path}&#x27;`;
 
-		expect(formatHTML(`<i style=background-image:url(${path})></i>`)).toBe(
-			`<i\n  style="background-image: url(${path})"\n></i>`
+		expect(formatHTML(`<i style=content:${content}></i>`)).toBe(
+			`<i\n  style="content:${content}"\n></i>`
 		);
-		expect(
-			formatHTML(`<i style="background-image:url(${doubleQuoted})"></i>`)
-		).toBe(`<i\n  style="background-image: url(${doubleQuoted})"\n></i>`);
-		expect(
-			formatHTML(`<i style="background-image:url(${singleQuoted})"></i>`)
-		).toBe(`<i\n  style="background-image: url(${singleQuoted})"\n></i>`);
-		expect(formatHTML(`<i style="content:${escaped}"></i>`)).toBe(
-			`<i\n  style="content: ${escaped}"\n></i>`
+		expect(formatHTML(`<i style="background-image:url(${url})"></i>`)).toBe(
+			`<i\n  style="background-image: url(${url})"\n></i>`
 		);
 	}
 );
+
+test('normalizes ASCII whitespace between inline style tokens', () => {
+	const input = '<i style="color:\tred;\nmargin:\f0;\rwidth:1px"></i>';
+
+	expect(formatHTML(input)).toBe(
+		'<i style="color: red; margin: 0; width: 1px"></i>'
+	);
+});
 
 test('measures a quoted style string at its original width', () => {
 	const url = `&quot;${'a'.repeat(28)}&quot;`;

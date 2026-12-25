@@ -419,6 +419,9 @@ test('preserves empty file types and Unicode whitespace in token lists', () => {
 });
 
 test('preserves Unicode whitespace at the ends of class lists', () => {
+	expect(<p className={'foo\u00A0 '} />).toMatchInlineSnapshot(
+		`<p class="foo\u00A0 "></p>`
+	);
 	expect(<p className={'\u0085foo'} />).toMatchInlineSnapshot(
 		`<p class="\u0085foo"></p>`
 	);

@@ -70,7 +70,7 @@
 		"prepack": "pnpm run '/^(format:check|lint:check|test|typecheck)$/' && pnpm build",
 		"prepare": "vp config --hooks-dir .hooks",
 		"test": "vitest run",
-		"test:node": "vitest run --project node",
+		"test:node": "vitest run --project node --coverage.enabled=false",
 		"typecheck": "tsc --noEmit"
 	}
 }
