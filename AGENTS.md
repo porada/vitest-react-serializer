@@ -10,6 +10,7 @@
 - **Disclosure:** The repository is public and open source.
 - **Accepted limitations:** Record an accepted exception to a guarantee in [Accepted Limitations](.agents/PROJECT.md#accepted-limitations). Describe the input conditions and their full observable effect. One entry can cover a class, with links to details documented elsewhere. For a discrepancy already covered by an excluded class, add an entry only when its example helps decide similar cases.
 - **Current behavior:** Describe what the serializer does in documentation, comments, and test titles. Include dependency versions only when they identify a compatibility requirement or the versions on which a specific result was observed.
+- **Inline styles:** Keep formatting ordinary inline styles. When a new case would require additional CSS parsing or syntax-specific handling, prefer preserving the original attribute value. Extend formatting only when it materially improves the readability of typical React snapshots.
 - **Regression tests:** Choose inputs that distinguish the behavior under test from the fallback. For example, when testing that the serializer preserves an inline style, use a value the formatter would otherwise change or reject.
 
 ## Review Snapshot Serialization
@@ -24,7 +25,7 @@ The serializer returns a snapshot for a React element that renders synchronously
 
 For HTML that React serializes from JSX props and children, Vitest’s `snapshotFormat.indent` selects the output. At `0`, the serializer returns the HTML from React’s `renderToString` with React’s comment markers removed. Otherwise, it formats that HTML and applies the enclosing value’s indentation. The formatted snapshot preserves elements and their nesting, attribute names and values, and text.
 
-In a `style` attribute value, formatting can change only the layout and add or remove one semicolon at the end of the value. This is allowed regardless of what precedes the semicolon, even if the change affects how a browser reads the value. Character references retain their spelling. If the CSS parser rejects the value or formatting would change anything else, the serializer keeps the entire value as React rendered it. A `style` value alone can’t make formatting fail. These rules apply to JSX props and syntactically valid `style` attributes in `dangerouslySetInnerHTML`.
+In a `style` attribute value, formatting can change only the layout and add or remove one semicolon at the end of the value. This is allowed regardless of what precedes the semicolon, even if the change affects how a browser reads the value. Character references retain their spelling. If the CSS parser rejects the value or formatting would change anything else, the serializer keeps the entire value as React rendered it. A `style` value alone can’t make formatting fail. These rules apply to `style` attributes rendered from JSX props regardless of the attribute name’s case.
 
 These guarantees are subject to the exclusions below and the [accepted limitations](.agents/PROJECT.md#accepted-limitations). Project documentation and source comments explain mechanisms and limitations without extending those guarantees. Tests establish behavior for the cases they exercise.
 
@@ -38,7 +39,7 @@ These guarantees are subject to the exclusions below and the [accepted limitatio
     - For a void element, the formatter can write the opening tag as a lowercase void tag, leaving any children outside the element. The stray closing tag keeps its original case. If the element is nested in another element, the serializer can throw a `SyntaxError` instead.
     - For `script` and `style`, the formatter can treat the contents as code. The **Embedded content and raw markup** exclusion allows it to rewrite the contents, including character references such as `&lt;`, or reject them.
     - For `textarea`, the formatter reads up to the first closing tag. Nesting elements such as `<Textarea>` can leave an unmatched closing tag and cause a `SyntaxError`.
-- **Embedded content and raw markup:** The formatter can rewrite or reject `<script>` and `<style>` contents and markup supplied through `dangerouslySetInnerHTML`. The [style guarantee](#guarantees) still applies to syntactically valid `style` attributes in raw markup.
+- **Embedded content and raw markup:** The formatter can rewrite or reject `<script>` and `<style>` contents and markup supplied through `dangerouslySetInnerHTML`, including `style` attributes in that markup.
 - **Ill-formed strings:** In text and attribute values, the HTML formatter replaces each lone UTF-16 surrogate it receives with `U+FFFD`. A UTF-8 snapshot file can’t represent a lone surrogate.
 - **Inspected values:** Exclude errors and side effects caused by getters, iterators, or proxy traps that run when the serializer checks a value for synchronous rendering or examines a thrown error for suspension. This includes changes to the rendered output caused by that access.
 - **Indent width:** The supported range for formatted snapshots is 1 through 255 spaces per level.

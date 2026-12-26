@@ -109,6 +109,33 @@ test('preserves styles that fail parsing or layout checks and formats the next o
 	`);
 });
 
+test('preserves each break before CRLF without rewrapping lone carriage returns', () => {
+	const input =
+		'<b title="foo\rbar"></b><i style="font-family:-\\41\r\r\r\nbaz"></i>';
+
+	expect(formatHTML(input)).toBe(
+		'<b title="foo\rbar"></b><i\n  style="font-family:-\\41\n\n\nbaz"\n></i>'
+	);
+});
+
+test('formats only safe styles with spaces around the equals sign', () => {
+	expect(formatHTML('<p style = "color:red"></p>')).toBe(
+		'<p style="color: red"></p>'
+	);
+	expect(formatHTML('<p style = "width:1PX"></p>')).toBe(
+		'<p style="width:1PX"></p>'
+	);
+	expect(formatHTML('<p style = "--foo:$"></p>')).toBe(
+		'<p style="--foo:$"></p>'
+	);
+});
+
+test('rechecks styles after preserving an earlier value', () => {
+	const input = String.raw`<pre style='foo:"\""'>STYLE='foo:url("bar")'</pre><b STYLE='foo:url("bar")'></b>"><pre style=""></pre>`;
+
+	expect(formatHTML(input)).toContain(`<b\n  STYLE='foo:url("bar")'\n></b>`);
+});
+
 test('reports the original closing tag position when formatting fails twice', () => {
 	const input = '<div><span style="--foo:$">bar</div>';
 	let result: unknown;
@@ -191,6 +218,14 @@ test('normalizes ASCII whitespace between inline style tokens', () => {
 
 	expect(formatHTML(input)).toBe(
 		'<i style="color: red; margin: 0; width: 1px"></i>'
+	);
+});
+
+test('measures a protected attribute name at its original width', () => {
+	const value = 'x'.repeat(50);
+
+	expect(formatHTML(`<i onanimationiteration="${value}"></i>`)).toBe(
+		`<i\n  onanimationiteration="${value}"\n></i>`
 	);
 });
 
@@ -333,6 +368,13 @@ test('preserves inline styles after SVG CDATA sections', () => {
 	expect(formatHTML(html)).toBe(html);
 });
 
+test('preserves inline styles after consecutive `<textarea>` elements', () => {
+	const html =
+		'<textarea>foo</textarea><textarea>bar</textarea><p style="width:1PX"></p>';
+
+	expect(formatHTML(html)).toBe(html);
+});
+
 test('ignores tag-like text when locating styles', () => {
 	const suffix = '<p style="width:1PX"></p>"<br>';
 	const expected = '<p style="width:1PX"></p>"<br />';
@@ -387,6 +429,17 @@ test('preserves escaped character references in inline styles', () => {
 		`"<div style="--foo: bar\\&quot;baz\\&amp;qux"></div>"`
 	);
 });
+
+test.each(['&#x27;', '&amp;', '&gt;', '&lt;', '&quot;'])(
+	'preserves the semicolon of escaped `%s` at the end of an inline style',
+	(reference) => {
+		const input = `<div style="--foo:bar\\${reference}"></div>`;
+
+		expect(formatHTML(input)).toBe(
+			`<div style="--foo: bar\\${reference}"></div>`
+		);
+	}
+);
 
 test('preserves text that resembles inline style placeholders', () => {
 	expect(

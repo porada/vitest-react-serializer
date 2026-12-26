@@ -459,6 +459,17 @@ test('keeps CSS tokens separate after a hexadecimal escape', () => {
 	).toMatchInlineSnapshot(`<i style="font-family:-\\00004A  foo"></i>`);
 });
 
+test('keeps CSS tokens separate across a carriage return followed by CRLF', () => {
+	expect(<i style={{ fontFamily: '-\\41\r\r\nfoo' }} />)
+		.toMatchInlineSnapshot(`
+		<i
+		    style="font-family:-\\41
+
+		foo"
+		></i>
+	`);
+});
+
 test('preserves quoted strings in inline styles', () => {
 	const element = (
 		<div

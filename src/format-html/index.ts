@@ -529,8 +529,16 @@ function formatStyles(html: string, indentWidth: number) {
  */
 export default function formatHTML(text: string, indentWidth = 2): string {
 	try {
+		// The formatter turns CR followed by CRLF into one CRLF. Vitest then
+		// records a single break, which a CSS hex escape can consume entirely.
+		const normalized = text.replaceAll(/(?<!\r)\r{2,}\n/gu, (breaks) =>
+			'\n'.repeat(breaks.length - 1)
+		);
+
 		// A leading space keeps `---` from opening front matter.
-		const html = text.startsWith('---') ? ` ${text}` : text;
+		const html = normalized.startsWith('---')
+			? ` ${normalized}`
+			: normalized;
 
 		// Trim only ASCII whitespace to preserve non-breaking spaces.
 		// Lookbehind prevents repeated scans of the same run.
