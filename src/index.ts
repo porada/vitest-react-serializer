@@ -5,7 +5,7 @@ import formatHTML from './format-html/index.ts';
 import {
 	assertSynchronousReactTree,
 	createSuspensionErrorMessage,
-	isReactSuspensionError,
+	getReactSuspensionError,
 	renderStaticMarkup,
 } from './react-compatibility/index.ts';
 
@@ -21,8 +21,10 @@ export default {
 			assertSynchronousReactTree(value);
 			minified = renderStaticMarkup(value as ReactNode);
 		} catch (error) {
-			if (isReactSuspensionError(error)) {
-				throw new TypeError(createSuspensionErrorMessage(error), {
+			const suspension = getReactSuspensionError(error);
+
+			if (suspension) {
+				throw new TypeError(createSuspensionErrorMessage(suspension), {
 					cause: error,
 				});
 			}

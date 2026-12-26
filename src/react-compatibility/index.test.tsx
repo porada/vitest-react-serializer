@@ -14,7 +14,7 @@ import { assert, expect, test } from 'vitest';
 import {
 	assertSynchronousReactTree,
 	createSuspensionErrorMessage,
-	isReactSuspensionError,
+	getReactSuspensionError,
 	isReactThenable,
 	renderStaticMarkup,
 } from './index.ts';
@@ -109,7 +109,7 @@ test('checks only visible `Activity` children', () => {
 	).toThrow(TypeError);
 });
 
-test('recognizes only `Error` instances with React’s exact suspension message', () => {
+test('returns only `Error` instances with React’s exact suspension message', () => {
 	const SuspendsAtRuntime = () => use(Promise.resolve(<strong>foo</strong>));
 
 	let result: unknown;
@@ -122,22 +122,27 @@ test('recognizes only `Error` instances with React’s exact suspension message'
 
 	assert.instanceOf(result, Error);
 
-	expect(isReactSuspensionError(result)).toBe(true);
-	expect(isReactSuspensionError(new Error(`Error: ${result.message}`))).toBe(
-		false
-	);
-	expect(isReactSuspensionError(new Error(`${result.message} Details`))).toBe(
-		false
-	);
-	expect(isReactSuspensionError(new Error('Expected component error'))).toBe(
-		false
-	);
+	expect(getReactSuspensionError(result)).toBe(result);
 	expect(
-		isReactSuspensionError(
+		getReactSuspensionError(new Error(`Error: ${result.message}`))
+	).toBeUndefined();
+	expect(
+		getReactSuspensionError(new Error(`${result.message} Details`))
+	).toBeUndefined();
+	expect(
+		getReactSuspensionError(new Error('Expected component error'))
+	).toBeUndefined();
+	expect(
+		getReactSuspensionError(
 			new Error('Request suspended while responding to synchronous input')
 		)
-	).toBe(false);
-	expect(isReactSuspensionError({ message: result.message })).toBe(false);
+	).toBeUndefined();
+	expect(
+		getReactSuspensionError({ message: result.message })
+	).toBeUndefined();
+	expect(
+		getReactSuspensionError({ name: 'Error', message: result.message })
+	).toBeUndefined();
 });
 
 test('identifies React thenables', () => {

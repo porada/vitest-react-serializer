@@ -162,14 +162,13 @@ export function createSuspensionErrorMessage(error: Error): string {
 }
 
 /**
- * Recognizes React’s synchronous suspension diagnostic. React throws a plain
- * `Error`, so the check requires the full message to distinguish it from
- * partial matches in component errors.
+ * Returns the original value if it’s an instance of this realm’s `Error` with
+ * React’s exact suspension message.
  */
-export function isReactSuspensionError(
-	value: unknown
-): value is Error & { message: typeof REACT_SUSPENSION_MESSAGE } {
-	return value instanceof Error && value.message === REACT_SUSPENSION_MESSAGE;
+export function getReactSuspensionError(value: unknown): Error | undefined {
+	return value instanceof Error && value.message === REACT_SUSPENSION_MESSAGE
+		? value
+		: undefined;
 }
 
 /**
