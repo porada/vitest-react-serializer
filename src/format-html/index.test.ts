@@ -109,7 +109,7 @@ test('preserves styles that fail parsing or layout checks and formats the next o
 	`);
 });
 
-test('preserves each break before CRLF without rewrapping lone carriage returns', () => {
+test('keeps each line break before CRLF and preserves isolated carriage returns', () => {
 	const input =
 		'<b title="foo\rbar"></b><i style="font-family:-\\41\r\r\r\nbaz"></i>';
 
@@ -118,7 +118,7 @@ test('preserves each break before CRLF without rewrapping lone carriage returns'
 	);
 });
 
-test('formats only safe styles with spaces around the equals sign', () => {
+test('formats styles with spaces around `=` unless parsing or layout checks fail', () => {
 	expect(formatHTML('<p style = "color:red"></p>')).toBe(
 		'<p style="color: red"></p>'
 	);
@@ -130,7 +130,7 @@ test('formats only safe styles with spaces around the equals sign', () => {
 	);
 });
 
-test('rechecks styles after preserving an earlier value', () => {
+test('preserves the later style value when retrying with the first unchanged', () => {
 	const input = String.raw`<pre style='foo:"\""'>STYLE='foo:url("bar")'</pre><b STYLE='foo:url("bar")'></b>"><pre style=""></pre>`;
 
 	expect(formatHTML(input)).toContain(`<b\n  STYLE='foo:url("bar")'\n></b>`);
@@ -430,16 +430,23 @@ test('preserves escaped character references in inline styles', () => {
 	);
 });
 
-test.each(['&#x27;', '&amp;', '&gt;', '&lt;', '&quot;'])(
-	'preserves the semicolon of escaped `%s` at the end of an inline style',
-	(reference) => {
-		const input = `<div style="--foo:bar\\${reference}"></div>`;
-
-		expect(formatHTML(input)).toBe(
-			`<div style="--foo: bar\\${reference}"></div>`
-		);
-	}
-);
+test('keeps the semicolon of an escaped character reference at the end of a style', () => {
+	expect(formatHTML('<div style="--foo:bar\\&#x27;"></div>')).toBe(
+		'<div style="--foo: bar\\&#x27;"></div>'
+	);
+	expect(formatHTML('<div style="--foo:bar\\&amp;"></div>')).toBe(
+		'<div style="--foo: bar\\&amp;"></div>'
+	);
+	expect(formatHTML('<div style="--foo:bar\\&gt;"></div>')).toBe(
+		'<div style="--foo: bar\\&gt;"></div>'
+	);
+	expect(formatHTML('<div style="--foo:bar\\&lt;"></div>')).toBe(
+		'<div style="--foo: bar\\&lt;"></div>'
+	);
+	expect(formatHTML('<div style="--foo:bar\\&quot;"></div>')).toBe(
+		'<div style="--foo: bar\\&quot;"></div>'
+	);
+});
 
 test('preserves text that resembles inline style placeholders', () => {
 	expect(

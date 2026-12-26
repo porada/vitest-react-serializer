@@ -100,6 +100,9 @@ test('checks only visible `Activity` children', () => {
 	const promise = Promise.resolve(<strong>foo</strong>);
 
 	expect(() =>
+		assertSynchronousReactTree(<Activity>{promise}</Activity>)
+	).toThrow(TypeError);
+	expect(() =>
 		assertSynchronousReactTree(<Activity mode="hidden">{promise}</Activity>)
 	).not.toThrow();
 	expect(() =>

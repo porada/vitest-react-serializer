@@ -42,9 +42,9 @@ Very deep React trees can exhaust the JavaScript stack during the synchronous re
 
 ### Synchronous Rendering and Suspension Detection
 
-Before rendering, the [serializer](../src/react-compatibility/index.ts) checks arrays and follows `props.children` based on the outer element type. It skips the children of a hidden `Activity`. If it finds an async or lazy component element or a thenable child, it throws a `TypeError` even if the component has loaded or the thenable has settled. This includes children React would stringify or skip in elements such as `<title>` or `<style>`. The check takes precedence over render errors anywhere in the tree.
+Before rendering, the [serializer](../src/react-compatibility/index.ts) checks arrays and follows `props.children` based on the outer element type. For example, it checks the children of a plain `<div>` or context provider directly. It skips the children of a hidden `Activity`. If it finds an async or lazy component element or a thenable child, it throws a `TypeError` even if the component has loaded or the thenable has settled. This includes children React would stringify or skip in elements such as `<title>` or `<style>`. The check takes precedence over render errors anywhere in the tree.
 
-React handles custom component output, context reads, and non-array iterables. A fulfilled thenable or loaded lazy component can render on those paths. For example, the serializer checks the children of a plain `<div>` or context provider directly. With `memo`, it checks the wrapped component type but leaves the children to React. A resolved lazy object passed directly as a child can also render.
+React handles custom component output, context reads, and non-array iterables. A fulfilled thenable or loaded lazy component can render on those paths. With `memo`, the serializer checks the wrapped component type but leaves the children to React. A resolved lazy object passed directly as a child can also render.
 
 Inspection can run user code. Array iterators and `then` getters can throw, change the input, or expose children React would skip. A synchronous function whose `Symbol.toStringTag` is `"AsyncFunction"` can fail the async check.
 

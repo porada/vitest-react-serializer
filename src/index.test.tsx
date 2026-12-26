@@ -403,6 +403,12 @@ test('preserves text that resembles a template tag', () => {
 	expect(<p>{'{@foo a;}'}</p>).toMatchInlineSnapshot(`<p>{@foo a;}</p>`);
 });
 
+test('puts the space after the comma in an `accept` attribute', () => {
+	expect(<input accept=".png ,.jpg" />).toMatchInlineSnapshot(
+		`<input accept=".png, .jpg" />`
+	);
+});
+
 test('preserves empty file types and Unicode whitespace in token lists', () => {
 	expect(<a rel={' \u00A0foo'} />).toMatchInlineSnapshot(
 		`<a rel=" \u00A0foo"></a>`
@@ -457,6 +463,15 @@ test('keeps CSS tokens separate after a hexadecimal escape', () => {
 	expect(
 		<i style={{ fontFamily: '-\\00004A  foo' }} />
 	).toMatchInlineSnapshot(`<i style="font-family:-\\00004A  foo"></i>`);
+});
+
+test('treats CRLF as one line break after a hexadecimal CSS escape', () => {
+	expect(<i style={{ color: 'a\\41\r\nb c' }} />).toMatchInlineSnapshot(`
+		<i
+		    style="color:a\\41
+		b c"
+		></i>
+	`);
 });
 
 test('keeps CSS tokens separate across a carriage return followed by CRLF', () => {
