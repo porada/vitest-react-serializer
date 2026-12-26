@@ -400,10 +400,10 @@ function protectAttributes(html: string, keptStyles?: ReadonlySet<number>) {
 			'gu'
 		);
 		return formatted
-			.replaceAll(pattern, (match, _quote, index: string) => {
-				/* v8 ignore next -- @preserve */
-				return tokens[Number(index)] ?? match;
-			})
+			.replaceAll(
+				pattern,
+				(_match, _quote, index: string) => tokens[Number(index)]!
+			)
 			.replaceAll(opener, '{@');
 	};
 

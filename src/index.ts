@@ -41,6 +41,10 @@ export default {
 			? formatHTML(minified, config?.indent?.length)
 			: minified;
 
+		if (indentation === '') {
+			return formatted;
+		}
+
 		// Vitest normalizes CRLF and lone CR to LF after serialization. Use the
 		// enclosing indentation for non-empty continuation lines and for
 		// Vitest’s next delimiter after a final line break.

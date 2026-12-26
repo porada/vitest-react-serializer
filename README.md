@@ -10,7 +10,7 @@ Serialize React components into formatted HTML. Built for human-readable, review
 import { expect, test } from 'vitest';
 import { FolderIcon } from './icons/index.ts';
 
-test('renders without issues', () => {
+test('renders the folder icon', () => {
     expect(
         <FolderIcon weight="fill" size={48} className="foo" />
     ).toMatchSnapshot();
@@ -20,7 +20,7 @@ test('renders without issues', () => {
 By default, Vitest snapshots components as abstract element trees:
 
 ```ts
-exports[`renders without issues 1`] = `
+exports[`renders the folder icon 1`] = `
 <FolderIcon
   className="foo"
   size={48}
@@ -32,7 +32,7 @@ exports[`renders without issues 1`] = `
 Instead, `vitest-react-serializer` snapshots the rendered HTML, making component output changes easier to catch and review.
 
 ```ts
-exports[`renders without issues 1`] = `
+exports[`renders the folder icon 1`] = `
 <svg
   xmlns="http://www.w3.org/2000/svg"
   width="48"
