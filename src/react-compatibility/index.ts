@@ -166,14 +166,16 @@ export function createSuspensionErrorMessage(error: Error): string {
  * `Error`, so the check requires the full message to distinguish it from
  * partial matches in component errors.
  */
-export function isReactSuspensionError(value: unknown): value is Error {
+export function isReactSuspensionError(
+	value: unknown
+): value is Error & { message: typeof REACT_SUSPENSION_MESSAGE } {
 	return value instanceof Error && value.message === REACT_SUSPENSION_MESSAGE;
 }
 
 /**
  * Recognizes values React treats as promises.
  */
-export function isReactThenable(value: unknown): value is PromiseLike<unknown> {
+export function isReactThenable(value: unknown): boolean {
 	return (
 		typeof value === 'object' &&
 		value !== null &&
