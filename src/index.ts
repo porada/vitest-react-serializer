@@ -9,6 +9,9 @@ import {
 	renderStaticMarkup,
 } from './react-compatibility/index.ts';
 
+/**
+ * Snapshots React elements as rendered HTML.
+ */
 export default {
 	serialize(
 		value: unknown,
