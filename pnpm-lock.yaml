@@ -204,10 +204,10 @@ importers:
     devDependencies:
       '@standard-config/oxlint':
         specifier: ^2.18.0
-        version: 2.18.0(@standard-config/oxlint-react@2.17.2)(@standard-config/oxlint-stylistic@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))
+        version: 2.18.0(@standard-config/oxlint-react@2.18.0)(@standard-config/oxlint-stylistic@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))
       '@standard-config/oxlint-react':
-        specifier: ^2.17.2
-        version: 2.17.2(@standard-config/oxlint@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(tsrs@7.1.0)(typescript@6.0.3)
+        specifier: ^2.18.0
+        version: 2.18.0(@standard-config/oxlint@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(tsrs@7.1.0)(typescript@6.0.3)
       '@standard-config/oxlint-stylistic':
         specifier: ^2.18.0
         version: 2.18.0(@standard-config/oxlint@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(tsrs@7.1.0)(typescript@6.0.3)
@@ -633,8 +633,8 @@ packages:
     engines: {node: ^v12.20.0 || ^14.13.0 || >=16.0.0}
     hasBin: true
 
-  '@standard-config/oxlint-react@2.17.2':
-    resolution: {integrity: sha512-C97jYjrMe3VivjKzbJ/TKudz4vxC26Diujz62EtDgTqlNakfcTQWoUsoxuQqvDLuSmOrMBpA1b4R/dIPWmEmZg==}
+  '@standard-config/oxlint-react@2.18.0':
+    resolution: {integrity: sha512-1HVf6MQfMCIZXHtraxQDiBFZkTtWTCrmAbSJ0HmOYRnlSUFO15YVtY6+wV8xk1UsAufdT5mHPZlPxRNozfBJAA==}
     engines: {node: '>=22'}
     peerDependencies:
       '@standard-config/oxlint': ^2.0.1
@@ -1792,13 +1792,13 @@ snapshots:
       '@reteps/dockerfmt-linux-arm64': 0.5.4
       '@reteps/dockerfmt-linux-x64': 0.5.4
 
-  '@standard-config/oxlint-react@2.17.2(@standard-config/oxlint@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(tsrs@7.1.0)(typescript@6.0.3)':
+  '@standard-config/oxlint-react@2.18.0(@standard-config/oxlint@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(tsrs@7.1.0)(typescript@6.0.3)':
     dependencies:
       '@eslint-react/eslint-plugin': 5.30.10(tsrs@7.1.0)(typescript@6.0.3)
       eslint-plugin-react-you-might-not-need-an-effect: 1.4.1
       oxlint: 1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1))
     optionalDependencies:
-      '@standard-config/oxlint': 2.18.0(@standard-config/oxlint-react@2.17.2)(@standard-config/oxlint-stylistic@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))
+      '@standard-config/oxlint': 2.18.0(@standard-config/oxlint-react@2.18.0)(@standard-config/oxlint-stylistic@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))
     transitivePeerDependencies:
       - '@typescript/native'
       - supports-color
@@ -1811,18 +1811,18 @@ snapshots:
       eslint-plugin-perfectionist: 5.14.0(tsrs@7.1.0)(typescript@6.0.3)
       oxlint: 1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1))
     optionalDependencies:
-      '@standard-config/oxlint': 2.18.0(@standard-config/oxlint-react@2.17.2)(@standard-config/oxlint-stylistic@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))
+      '@standard-config/oxlint': 2.18.0(@standard-config/oxlint-react@2.18.0)(@standard-config/oxlint-stylistic@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))
     transitivePeerDependencies:
       - '@typescript/native'
       - supports-color
       - tsrs
       - typescript
 
-  '@standard-config/oxlint@2.18.0(@standard-config/oxlint-react@2.17.2)(@standard-config/oxlint-stylistic@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))':
+  '@standard-config/oxlint@2.18.0(@standard-config/oxlint-react@2.18.0)(@standard-config/oxlint-stylistic@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))':
     dependencies:
       oxlint: 1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1))
     optionalDependencies:
-      '@standard-config/oxlint-react': 2.17.2(@standard-config/oxlint@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(tsrs@7.1.0)(typescript@6.0.3)
+      '@standard-config/oxlint-react': 2.18.0(@standard-config/oxlint@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(tsrs@7.1.0)(typescript@6.0.3)
       '@standard-config/oxlint-stylistic': 2.18.0(@standard-config/oxlint@2.18.0)(oxlint@1.100.0(vite-plus@1.12.0(playwright@1.66.1)(publint@0.3.25)(typescript@6.0.3)(yaml@2.9.1)))(tsrs@7.1.0)(typescript@6.0.3)
 
   '@standard-config/prettier@1.23.1(prettier@3.10.3)':
